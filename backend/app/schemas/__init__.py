@@ -1,0 +1,293 @@
+from pydantic import BaseModel, EmailStr, Field
+from typing import Optional, List, Dict, Any
+from datetime import datetime
+
+
+# ──────────────────────────── Auth ─────────────────────────────
+class RegisterRequest(BaseModel):
+    name: str = Field(..., min_length=2, max_length=120)
+    email: EmailStr
+    password: str = Field(..., min_length=6)
+    education_level: Optional[str] = None
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class GoogleAuthRequest(BaseModel):
+    email: Optional[str] = None
+    name: Optional[str] = None
+    credential: Optional[str] = None
+    access_token: Optional[str] = None
+    avatar_url: Optional[str] = None
+
+
+class AuthResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: "UserResponse"
+
+
+class UserResponse(BaseModel):
+    id: str
+    name: str
+    email: str
+    education_level: Optional[str] = None
+    is_demo: bool = False
+    created_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+# ──────────────────────── Profile ──────────────────────────────
+class ProfileUpdate(BaseModel):
+    age: Optional[int] = None
+    education_level: Optional[str] = None
+    stream: Optional[str] = None
+    academic_summary: Optional[str] = None
+    location: Optional[str] = None
+    preferred_work_style: Optional[str] = None
+    short_term_goals: Optional[str] = None
+    long_term_goals: Optional[str] = None
+    preferred_industry: Optional[str] = None
+    higher_study_plans: Optional[str] = None
+
+
+class ProfileResponse(BaseModel):
+    id: str
+    user_id: str
+    age: Optional[int] = None
+    education_level: Optional[str] = None
+    stream: Optional[str] = None
+    academic_summary: Optional[str] = None
+    location: Optional[str] = None
+    preferred_work_style: Optional[str] = None
+    short_term_goals: Optional[str] = None
+    long_term_goals: Optional[str] = None
+    preferred_industry: Optional[str] = None
+    higher_study_plans: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+
+# ──────────────────── Academic Records ─────────────────────────
+class AcademicRecordCreate(BaseModel):
+    subject: str
+    marks: Optional[float] = None
+    percentage: Optional[float] = None
+    grade: Optional[str] = None
+    is_favorite: bool = False
+    is_strong: bool = False
+
+
+class AcademicRecordResponse(BaseModel):
+    id: str
+    subject: str
+    marks: Optional[float] = None
+    percentage: Optional[float] = None
+    grade: Optional[str] = None
+    is_favorite: bool = False
+    is_strong: bool = False
+
+    class Config:
+        from_attributes = True
+
+
+# ──────────────────────── Skills ───────────────────────────────
+class SkillResponse(BaseModel):
+    id: str
+    name: str
+    category: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+
+class StudentSkillCreate(BaseModel):
+    skill_id: str
+    proficiency_level: str  # beginner / intermediate / advanced
+
+
+class StudentSkillResponse(BaseModel):
+    id: str
+    skill_id: str
+    skill_name: Optional[str] = None
+    proficiency_level: str
+
+    class Config:
+        from_attributes = True
+
+
+# ─────────────────────── Interests ─────────────────────────────
+class InterestResponse(BaseModel):
+    id: str
+    name: str
+    category: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+
+class StudentInterestCreate(BaseModel):
+    interest_id: str
+    interest_level: str = "high"
+
+
+class StudentInterestResponse(BaseModel):
+    id: str
+    interest_id: str
+    interest_name: Optional[str] = None
+    interest_level: str
+
+    class Config:
+        from_attributes = True
+
+
+# ──────────────────────── Assessment ───────────────────────────
+class AssessmentSubmit(BaseModel):
+    profile: ProfileUpdate
+    academics: List[AcademicRecordCreate] = []
+    skills: List[Dict[str, str]] = []        # [{name, proficiency_level}]
+    interests: List[Dict[str, str]] = []     # [{name, interest_level}]
+    preferences: Dict[str, Any] = {}
+    goals: Dict[str, Any] = {}
+
+
+class AssessmentResponse(BaseModel):
+    id: str
+    user_id: str
+    assessment_type: str
+    score: Optional[float] = None
+    answers: Optional[Dict] = None
+    completed_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+# ──────────────────────── Career ───────────────────────────────
+class CareerResponse(BaseModel):
+    id: str
+    name: str
+    description: Optional[str] = None
+    category: Optional[str] = None
+    required_skills: Optional[List[Dict]] = None
+    education_requirements: Optional[List[str]] = None
+    average_salary_range: Optional[str] = None
+    responsibilities: Optional[List[str]] = None
+    related_careers: Optional[List[str]] = None
+    learning_resources: Optional[List[Dict]] = None
+    projects: Optional[List[Dict]] = None
+    roadmap_template: Optional[List[Dict]] = None
+    interests_match: Optional[List[str]] = None
+    work_style: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+
+class CareerMatchResponse(BaseModel):
+    id: Optional[str] = None
+    career_id: str
+    career_name: Optional[str] = None
+    career_category: Optional[str] = None
+    career_description: Optional[str] = None
+    match_percentage: float
+    explanation: Optional[str] = None
+    strong_matches: Optional[List[str]] = None
+    areas_to_improve: Optional[List[str]] = None
+    score_breakdown: Optional[Dict[str, float]] = None
+    created_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+# ──────────────────── Skill Gap ────────────────────────────────
+class SkillGapResponse(BaseModel):
+    id: Optional[str] = None
+    career_id: str
+    career_name: Optional[str] = None
+    skill_name: str
+    current_level: float
+    required_level: float
+    gap_score: float
+    priority: str
+
+    class Config:
+        from_attributes = True
+
+
+class SkillGapSummary(BaseModel):
+    career_id: str
+    career_name: str
+    gaps: List[SkillGapResponse]
+    priority_skills: List[str]
+    overall_readiness: float
+
+
+# ──────────────────── Roadmap ──────────────────────────────────
+class RoadmapStepResponse(BaseModel):
+    id: str
+    step_number: int
+    title: str
+    description: Optional[str] = None
+    skill: Optional[str] = None
+    estimated_duration: Optional[str] = None
+    status: str = "not_started"
+    resources: Optional[List[Dict]] = None
+
+    class Config:
+        from_attributes = True
+
+
+class RoadmapResponse(BaseModel):
+    id: str
+    career_id: str
+    career_name: Optional[str] = None
+    title: str
+    duration: Optional[str] = None
+    steps: List[RoadmapStepResponse] = []
+    progress_percentage: float = 0.0
+    created_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+class RoadmapGenerateRequest(BaseModel):
+    career_id: str
+
+
+class StepProgressUpdate(BaseModel):
+    status: str  # not_started / in_progress / completed
+
+
+# ──────────────────── Chat ─────────────────────────────────────
+class ChatRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=2000)
+
+
+class ChatMessageResponse(BaseModel):
+    id: str
+    role: str
+    message: str
+    timestamp: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+# ──────────────────── Dashboard ────────────────────────────────
+class DashboardResponse(BaseModel):
+    user: UserResponse
+    career_readiness: float
+    top_matches: List[CareerMatchResponse]
+    skill_gaps_summary: List[Dict]
+    current_roadmap: Optional[RoadmapResponse] = None
+    recent_activity: List[Dict] = []
+    assessment_completed: bool = False

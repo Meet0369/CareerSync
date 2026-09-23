@@ -1,0 +1,39 @@
+"""AI Service — Provider-agnostic interface for LLM operations."""
+
+from abc import ABC, abstractmethod
+from typing import Dict, List, Optional
+
+
+class AIServiceBase(ABC):
+    """Abstract base class for AI service implementations."""
+
+    @abstractmethod
+    async def generate_explanation(self, career_name: str, match_data: Dict, student_data: Dict) -> str:
+        """Generate a personalized explanation for why a career was recommended."""
+        pass
+
+    @abstractmethod
+    async def generate_roadmap(self, career_name: str, skill_gaps: List[Dict], student_data: Dict) -> List[Dict]:
+        """Generate a personalized learning roadmap."""
+        pass
+
+    @abstractmethod
+    async def chat(self, message: str, student_context: Dict, history: List[Dict]) -> str:
+        """Chat with the AI mentor using student context."""
+        pass
+
+
+def get_ai_service() -> AIServiceBase:
+    """Factory function to get the appropriate AI service."""
+    from app.config import get_settings
+    settings = get_settings()
+
+    if settings.AI_API_KEY:
+        try:
+            from app.ai.gemini import GeminiAIService
+            return GeminiAIService(api_key=settings.AI_API_KEY, model=settings.AI_MODEL)
+        except Exception:
+            pass
+
+    from app.ai.fallback import FallbackAIService
+    return FallbackAIService()
