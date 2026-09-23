@@ -63,7 +63,7 @@ Instead of a generic chatbot, CareerSync implements a **multi-dimensional assess
 - **Database:** PostgreSQL 18
 - **ORM:** SQLAlchemy with connection pooling
 - **Data Validation:** Pydantic v2
-- **Authentication:** Secure JWT (JSON Web Token) with PBKDF2-SHA256 password hashing
+- **Authentication:** JWT sessions with bcrypt password hashing; Google sign-in tokens are verified server-side with Google
 - **AI Integration:** Google Gemini 2.0 API with graceful fallback logic
 
 ---
@@ -147,7 +147,20 @@ cp .env.example .env
 
 # Run FastAPI backend (with automatic tables creation and seeder)
 uvicorn app.main:app --reload --port 8000
+
+# Run the tests
+pip install -r requirements-dev.txt
+pytest
 ```
+
+Key backend settings (see `backend/.env.example`):
+
+| Variable | Notes |
+|---|---|
+| `JWT_SECRET` | Required outside development. The server refuses to start with the default or a value under 32 characters when `APP_ENV` is not `development`. |
+| `GOOGLE_CLIENT_ID` | Must match the frontend's `NEXT_PUBLIC_GOOGLE_CLIENT_ID`. Google tokens issued for any other client are rejected. |
+| `ENABLE_DEMO_LOGIN` | `true` by default. Set to `false` in production to disable the shared demo account. |
+| `AI_API_KEY` | Optional Gemini key. Without it, the rule-based fallback answers. |
 
 ### 3. Frontend Setup
 ```bash
@@ -156,6 +169,13 @@ npm install
 npm run dev
 ```
 Open **http://localhost:3000** in your browser.
+
+### 4. Docker (optional)
+```bash
+# From the repo root; JWT_SECRET is required
+echo "JWT_SECRET=$(python -c 'import secrets; print(secrets.token_urlsafe(48))')" > .env
+docker compose up --build
+```
 
 ---
 

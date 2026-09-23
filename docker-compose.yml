@@ -9,8 +9,7 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: password123
       POSTGRES_DB: careersync
-    ports:
-      - "5432:5432"
+    # Only reachable from other containers; add a ports mapping if you need local DB access
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -27,9 +26,10 @@ services:
     restart: always
     environment:
       DATABASE_URL: postgresql://postgres:password123@postgres:5432/careersync
-      JWT_SECRET: careersync-super-secret-jwt-key
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       AI_API_KEY: ${AI_API_KEY:-}
       AI_MODEL: gemini-2.0-flash
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
     ports:
       - "8000:8000"
@@ -41,10 +41,11 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+        NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     container_name: careersync-frontend
     restart: always
-    environment:
-      NEXT_PUBLIC_API_URL: http://localhost:8000
     ports:
       - "3000:3000"
     depends_on:
