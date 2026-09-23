@@ -30,13 +30,16 @@ def submit_assessment(data: AssessmentSubmit, user: User = Depends(get_current_u
     # Step 2 — Update academic records
     db.query(AcademicRecord).filter(AcademicRecord.user_id == user.id).delete()
     for academic in data.academics:
-        db.add(AcademicRecord(user_id=user.id, **academic.model_dump()))
+        d = academic.model_dump()
+        if d.get("percentage") is not None:
+            d["percentage"] = max(0.0, min(100.0, float(d["percentage"])))
+        db.add(AcademicRecord(user_id=user.id, **d))
 
     # Step 3 — Update skills
     db.query(StudentSkill).filter(StudentSkill.user_id == user.id).delete()
     for skill_data in data.skills:
-        skill_name = skill_data.get("name", "")
-        proficiency = skill_data.get("proficiency_level", "beginner")
+        skill_name = skill_data.name.strip()
+        proficiency = skill_data.proficiency_level
         skill = db.query(Skill).filter(Skill.name == skill_name).first()
         if not skill:
             skill = Skill(name=skill_name, category="other")
@@ -47,8 +50,8 @@ def submit_assessment(data: AssessmentSubmit, user: User = Depends(get_current_u
     # Step 4 — Update interests
     db.query(StudentInterest).filter(StudentInterest.user_id == user.id).delete()
     for interest_data in data.interests:
-        interest_name = interest_data.get("name", "")
-        interest_level = interest_data.get("interest_level", "high")
+        interest_name = interest_data.name.strip()
+        interest_level = interest_data.interest_level
         interest = db.query(Interest).filter(Interest.name == interest_name).first()
         if not interest:
             interest = Interest(name=interest_name, category="other")
@@ -73,8 +76,8 @@ def submit_assessment(data: AssessmentSubmit, user: User = Depends(get_current_u
         answers={
             "profile": profile_data,
             "academics": [a.model_dump() for a in data.academics],
-            "skills": data.skills,
-            "interests": data.interests,
+            "skills": [s.model_dump() for s in data.skills],
+            "interests": [i.model_dump() for i in data.interests],
             "preferences": data.preferences,
             "goals": data.goals,
         },

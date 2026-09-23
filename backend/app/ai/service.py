@@ -1,6 +1,7 @@
 """AI Service — Provider-agnostic interface for LLM operations."""
 
 from abc import ABC, abstractmethod
+from functools import lru_cache
 from typing import Dict, List, Optional
 
 
@@ -23,8 +24,9 @@ class AIServiceBase(ABC):
         pass
 
 
+@lru_cache()
 def get_ai_service() -> AIServiceBase:
-    """Factory function to get the appropriate AI service."""
+    """Return the configured AI service (created once and reused across requests)."""
     from app.config import get_settings
     settings = get_settings()
 

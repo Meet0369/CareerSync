@@ -1,5 +1,6 @@
 """Roadmap routes — Generate and manage personalized career roadmaps."""
 
+import re
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List
@@ -9,6 +10,7 @@ from app.schemas import RoadmapResponse, RoadmapStepResponse, RoadmapGenerateReq
 from app.middleware.auth import get_current_user
 from app.recommendation.engine import compute_skill_gaps
 from app.ai.service import get_ai_service
+from app.middleware.rate_limit import ai_rate_limit
 
 router = APIRouter(prefix="/api/roadmap", tags=["Roadmap"])
 
@@ -36,7 +38,25 @@ def _build_roadmap_response(roadmap: Roadmap, career: Career) -> RoadmapResponse
     )
 
 
-@router.post("/generate", response_model=RoadmapResponse)
+def _total_months(steps: list) -> float:
+    """Sum step durations like "3 weeks" or "1.5 months"; unknown formats count as one month."""
+    total = 0.0
+    for step in steps:
+        text = str(step.get("estimated_duration") or step.get("duration") or "").lower()
+        match = re.search(r"(\d+(?:\.\d+)?)", text)
+        amount = float(match.group(1)) if match else 1.0
+        if "week" in text:
+            total += amount / 4.345
+        elif "day" in text:
+            total += amount / 30
+        elif "year" in text:
+            total += amount * 12
+        else:
+            total += amount
+    return max(1.0, round(total * 2) / 2)  # nearest half month
+
+
+@router.post("/generate", response_model=RoadmapResponse, dependencies=[Depends(ai_rate_limit)])
 async def generate_roadmap(
     req: RoadmapGenerateRequest,
     user: User = Depends(get_current_user),
@@ -94,12 +114,12 @@ async def generate_roadmap(
         roadmap_steps = await fallback.generate_roadmap(career.name, gaps, student_data)
 
     # Create roadmap
-    total_months = len(roadmap_steps)
+    total_months = _total_months(roadmap_steps)
     roadmap = Roadmap(
         user_id=user.id,
         career_id=req.career_id,
         title=f"{career.name} Career Roadmap",
-        duration=f"{total_months} months",
+        duration=f"{total_months:g} month{'s' if total_months != 1 else ''}",
     )
     db.add(roadmap)
     db.flush()

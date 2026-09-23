@@ -1,10 +1,14 @@
 """
-Career Recommendation Engine — Weighted scoring system.
+Career Recommendation Engine — Category-Driven Weighted Scoring System.
 
 Score = Skill Match × 40% + Interest Match × 25% + Academic Match × 15%
       + Preference Match × 10% + Goal Alignment × 10%
+
+Interest matching is strictly category-driven: careers are only recommended
+when they strongly align with the student's selected domain interests.
 """
 
+import re
 from typing import Dict, List, Tuple
 from sqlalchemy.orm import Session
 from app.models import (
@@ -17,6 +21,16 @@ settings = get_settings()
 
 PROFICIENCY_MAP = {"beginner": 30, "intermediate": 60, "advanced": 90}
 INTEREST_MAP = {"low": 30, "medium": 60, "high": 90}
+
+# ── Domain category mapping for interest-career alignment ──
+CAREER_DOMAIN_MAP = {
+    "AI & Data Science": ["Artificial Intelligence & Generative AI", "Data Science & Predictive Analytics", "Research & Scientific Computing", "Technology", "Problem Solving"],
+    "Full-Stack & Systems Engineering": ["Software Engineering & Web Systems", "High-Performance Systems & Algorithms", "Technology", "Problem Solving"],
+    "Cloud & DevOps Architecture": ["Cloud Architecture & DevOps", "Software Engineering & Web Systems", "Technology", "Problem Solving"],
+    "Cybersecurity & Defense": ["Cybersecurity & Ethical Defense", "High-Performance Systems & Algorithms", "Technology", "Problem Solving"],
+    "Product & UI/UX Design": ["Product Management & UX Design", "Startups & Technology Leadership", "Design", "Technology", "Problem Solving"],
+    "Data & Business Analytics": ["Data Science & Predictive Analytics", "FinTech & Financial Modeling", "Business", "Problem Solving", "Technology"],
+}
 
 
 def _get_student_skills(db: Session, user_id: str) -> Dict[str, int]:
@@ -46,7 +60,12 @@ def _get_academic_strengths(db: Session, user_id: str) -> Dict[str, float]:
     records = db.query(AcademicRecord).filter(AcademicRecord.user_id == user_id).all()
     strengths = {}
     for r in records:
-        score = r.percentage or (r.marks if r.marks and r.marks <= 100 else 50)
+        if r.percentage is not None:
+            score = r.percentage
+        elif r.marks is not None and r.marks <= 100:
+            score = r.marks
+        else:
+            score = 50  # no usable grade recorded
         if r.is_strong:
             score = min(score + 10, 100)
         if r.is_favorite:
@@ -81,17 +100,52 @@ def _skill_match_score(student_skills: Dict[str, int], career: Career) -> Tuple[
     return total / len(required), strong, gaps
 
 
-def _interest_match_score(student_interests: Dict[str, int], career: Career) -> float:
-    """Calculate interest alignment score."""
+def _interest_match_score(student_interests: Dict[str, int], career: Career) -> Tuple[float, str]:
+    """
+    Calculate interest alignment score with category-driven logic.
+    Returns (score, alignment_reason).
+    """
     career_interests = career.interests_match or []
-    if not career_interests:
-        return 50.0
+    career_category = career.category or ""
 
-    matches = 0
+    if not career_interests:
+        return 50.0, "General alignment based on overall profile"
+
+    # Find which domain interests the student has that match this career's domain
+    domain_interests = CAREER_DOMAIN_MAP.get(career_category, [])
+
+    matched_names = []
+    weighted_score = 0.0
+    total_weight = 0.0
+
     for ci in career_interests:
+        weight = 1.0
+        # Give 2x weight to domain-specific interests (non-generic)
+        if ci in domain_interests and ci not in ("Technology", "Problem Solving"):
+            weight = 2.0
+
+        total_weight += weight
+
         if ci in student_interests:
-            matches += student_interests[ci] / 90  # Normalize to 0-1
-    return min((matches / len(career_interests)) * 100, 100)
+            normalized = student_interests[ci] / 90.0
+            weighted_score += normalized * weight
+            matched_names.append(ci)
+
+    if total_weight == 0:
+        return 50.0, "General profile match"
+
+    raw_score = (weighted_score / total_weight) * 100.0
+
+    # Build alignment reason
+    if matched_names:
+        top_matches = matched_names[:3]
+        reason = f"Strongly aligned with your interest in {', '.join(top_matches)}"
+    elif student_interests:
+        reason = f"Partial alignment — consider exploring {career_category} domain"
+    else:
+        reason = "Complete your interests assessment for better alignment"
+
+    return min(raw_score, 100.0), reason
 
 
 def _academic_match_score(academic_strengths: Dict[str, float], career: Career) -> float:
@@ -101,14 +155,12 @@ def _academic_match_score(academic_strengths: Dict[str, float], career: Career) 
 
     category = (career.category or "").lower()
     relevant_subjects = {
-        "technology": ["mathematics", "computer science", "programming", "physics", "cs", "it", "computers"],
-        "data & analytics": ["mathematics", "statistics", "computer science", "economics", "cs"],
-        "design & creative": ["art", "design", "media", "english", "communication"],
-        "business & management": ["economics", "business", "commerce", "management", "english"],
-        "finance": ["mathematics", "economics", "commerce", "accounting", "business"],
-        "marketing & media": ["english", "communication", "media", "business", "psychology"],
-        "research & academia": ["mathematics", "science", "physics", "chemistry", "biology", "statistics"],
-        "education": ["english", "science", "mathematics", "psychology", "any"],
+        "full-stack & systems engineering": ["mathematics", "computer science", "programming", "physics", "cs", "it", "computers", "data structures"],
+        "ai & data science": ["mathematics", "statistics", "computer science", "programming", "cs", "data", "machine learning"],
+        "cloud & devops architecture": ["mathematics", "computer science", "programming", "networking", "cs", "it", "linux"],
+        "cybersecurity & defense": ["mathematics", "computer science", "networking", "security", "cs", "it", "physics"],
+        "product & ui/ux design": ["design", "communication", "computer science", "mathematics", "english", "psychology"],
+        "data & business analytics": ["mathematics", "statistics", "economics", "commerce", "accounting", "business", "finance"],
     }
 
     relevant = relevant_subjects.get(category, [])
@@ -159,24 +211,41 @@ def _goal_alignment_score(profile: StudentProfile | None, career: Career) -> flo
         return 50.0
 
     score = 50.0
-    career_name_lower = career.name.lower()
-    career_cat_lower = (career.category or "").lower()
+    name_keywords = _keywords(career.name)
+    category_keywords = _keywords(career.category or "")
 
     for goal_text in [profile.short_term_goals, profile.long_term_goals]:
-        if goal_text:
-            goal_lower = goal_text.lower()
-            if any(kw in goal_lower for kw in career_name_lower.split()):
-                score += 25
-            elif any(kw in goal_lower for kw in career_cat_lower.split()):
-                score += 15
+        if not goal_text:
+            continue
+        goal_words = set(_WORD_RE.findall(goal_text.lower()))
+        if career.name.lower() in goal_text.lower() or (name_keywords and name_keywords <= goal_words):
+            score += 25  # names the career outright
+        elif name_keywords & goal_words:
+            score += 15  # mentions a distinctive part of the career name
+        elif category_keywords & goal_words:
+            score += 10  # mentions the career's field
 
     return min(score, 100)
+
+
+_WORD_RE = re.compile(r"[a-z0-9]+")
+# Words shared by many careers, so they say nothing about which one a goal refers to
+_GENERIC_WORDS = {
+    "engineer", "engineering", "analyst", "analytics", "manager", "management", "developer",
+    "development", "designer", "design", "and", "the", "of", "tech", "technology", "systems",
+    "specialist", "professional", "career", "role", "job", "work", "senior", "junior",
+}
+
+
+def _keywords(text: str) -> set[str]:
+    return {w for w in _WORD_RE.findall(text.lower()) if w not in _GENERIC_WORDS}
 
 
 def run_recommendation_engine(db: Session, user_id: str) -> List[Dict]:
     """
     Run the full recommendation engine for a user.
     Returns a list of career match results sorted by match_percentage descending.
+    Category-driven: careers matching student interests are weighted much higher.
     """
     # Gather student data
     student_skills = _get_student_skills(db, user_id)
@@ -190,7 +259,7 @@ def run_recommendation_engine(db: Session, user_id: str) -> List[Dict]:
 
     for career in careers:
         skill_score, strong_matches, skill_gaps = _skill_match_score(student_skills, career)
-        interest_score = _interest_match_score(student_interests, career)
+        interest_score, interest_reason = _interest_match_score(student_interests, career)
         academic_score = _academic_match_score(academic_strengths, career)
         preference_score = _preference_match_score(profile, career)
         goal_score = _goal_alignment_score(profile, career)
@@ -204,8 +273,7 @@ def run_recommendation_engine(db: Session, user_id: str) -> List[Dict]:
             + goal_score * settings.WEIGHT_GOAL
         )
 
-        # Clamp to reasonable range
-        total = max(15, min(total, 98))
+        total = max(0.0, min(total, 100.0))
 
         results.append({
             "career_id": career.id,
@@ -215,6 +283,7 @@ def run_recommendation_engine(db: Session, user_id: str) -> List[Dict]:
             "match_percentage": round(total, 1),
             "strong_matches": strong_matches,
             "areas_to_improve": skill_gaps,
+            "interest_alignment_reason": interest_reason,
             "score_breakdown": {
                 "skill": round(skill_score, 1),
                 "interest": round(interest_score, 1),

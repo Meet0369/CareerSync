@@ -1,5 +1,8 @@
 """Career routes — Recommendation engine, career explorer, career details."""
 
+import asyncio
+import uuid
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List
@@ -9,6 +12,7 @@ from app.schemas import CareerResponse, CareerMatchResponse
 from app.middleware.auth import get_current_user
 from app.recommendation.engine import run_recommendation_engine
 from app.ai.service import get_ai_service
+from app.middleware.rate_limit import ai_rate_limit
 
 router = APIRouter(prefix="/api", tags=["Career"])
 
@@ -30,14 +34,16 @@ def get_career(career_id: str, db: Session = Depends(get_db)):
     return career
 
 
-@router.post("/career/recommend", response_model=List[CareerMatchResponse])
+@router.post("/career/recommend", response_model=List[CareerMatchResponse], dependencies=[Depends(ai_rate_limit)])
 async def recommend_careers(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Run the recommendation engine and save results."""
+    has_skills = db.query(StudentSkill.id).filter(StudentSkill.user_id == user.id).first() is not None
+    has_interests = db.query(StudentInterest.id).filter(StudentInterest.user_id == user.id).first() is not None
+    if not has_skills and not has_interests:
+        raise HTTPException(status_code=400, detail="Not enough profile data. Please complete the assessment first.")
+
     # Run the engine
     results = run_recommendation_engine(db, user.id)
-
-    if not results:
-        raise HTTPException(status_code=400, detail="Not enough profile data. Please complete the assessment first.")
 
     # Clear old matches
     db.query(CareerMatch).filter(CareerMatch.user_id == user.id).delete()
@@ -67,19 +73,18 @@ async def recommend_careers(user: User = Depends(get_current_user), db: Session 
         "goals": profile.long_term_goals if profile else "",
     }
 
-    # Save results and generate explanations for top 5
+    # Generate explanations for the top 5 concurrently
+    async def explain(result: dict) -> str:
+        try:
+            return await ai_service.generate_explanation(result["career_name"], result, student_data)
+        except Exception:
+            return f"Your profile shows a {result['match_percentage']}% compatibility with {result['career_name']}."
+
+    explanations = await asyncio.gather(*(explain(r) for r in results[:5]))
+
     saved_results = []
     for i, result in enumerate(results):
-        explanation = ""
-        if i < 5:
-            try:
-                explanation = await ai_service.generate_explanation(
-                    result["career_name"], result, student_data
-                )
-            except Exception:
-                explanation = f"Your profile shows a {result['match_percentage']}% compatibility with {result['career_name']}."
-
-        import uuid
+        explanation = explanations[i] if i < len(explanations) else ""
         match_id = str(uuid.uuid4())
         match = CareerMatch(
             id=match_id,
@@ -104,6 +109,7 @@ async def recommend_careers(user: User = Depends(get_current_user), db: Session 
                 strong_matches=result["strong_matches"],
                 areas_to_improve=result["areas_to_improve"],
                 score_breakdown=result["score_breakdown"],
+                interest_alignment_reason=result.get("interest_alignment_reason"),
             )
         )
 
@@ -133,6 +139,7 @@ def get_recommendations(user: User = Depends(get_current_user), db: Session = De
             strong_matches=m.strong_matches,
             areas_to_improve=m.areas_to_improve,
             score_breakdown=m.score_breakdown,
+            interest_alignment_reason=None,
             created_at=m.created_at,
         )
         for m, c in matches

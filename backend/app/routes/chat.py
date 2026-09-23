@@ -1,6 +1,6 @@
 """AI Mentor Chat routes."""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from typing import List
 from app.database import get_db
@@ -8,6 +8,7 @@ from app.models import User, ChatMessage, StudentProfile, StudentSkill, StudentI
 from app.schemas import ChatRequest, ChatMessageResponse
 from app.middleware.auth import get_current_user
 from app.ai.service import get_ai_service
+from app.middleware.rate_limit import ai_rate_limit
 
 router = APIRouter(prefix="/api/ai", tags=["AI Mentor"])
 
@@ -64,7 +65,7 @@ def _build_student_context(db: Session, user: User) -> dict:
     }
 
 
-@router.post("/chat", response_model=ChatMessageResponse)
+@router.post("/chat", response_model=ChatMessageResponse, dependencies=[Depends(ai_rate_limit)])
 async def chat(
     req: ChatRequest,
     user: User = Depends(get_current_user),
@@ -85,7 +86,8 @@ async def chat(
         .all()
     )
     history.reverse()
-    history_data = [{"role": m.role, "message": m.message} for m in history]
+    # The new message is passed separately, so leave it out of the history
+    history_data = [{"role": m.role, "message": m.message} for m in history if m.id != user_msg.id]
 
     # Build student context
     student_context = _build_student_context(db, user)
@@ -105,7 +107,7 @@ async def chat(
 
 @router.get("/history", response_model=List[ChatMessageResponse])
 def get_history(
-    limit: int = 50,
+    limit: int = Query(50, ge=1, le=200),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):

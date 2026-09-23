@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List
 from app.database import get_db
-from app.models import User, Career, CareerMatch, SkillGap as SkillGapModel
+from app.models import User, Career, CareerMatch
 from app.schemas import SkillGapResponse, SkillGapSummary
 from app.middleware.auth import get_current_user
 from app.recommendation.engine import compute_skill_gaps
@@ -42,39 +42,20 @@ def get_skill_gaps(
     for career, match in careers_to_analyze:
         gaps = compute_skill_gaps(db, user.id, career.id)
 
-        # Save/update skill gaps in database
-        db.query(SkillGapModel).filter(
-            SkillGapModel.user_id == user.id,
-            SkillGapModel.career_id == career.id,
-        ).delete()
-
-        import uuid
-        gap_responses = []
-        for g in gaps:
-            gap_id = str(uuid.uuid4())
-            gap_model = SkillGapModel(
-                id=gap_id,
-                user_id=user.id,
+        # Computed on demand; a GET must not write to the database
+        gap_responses = [
+            SkillGapResponse(
+                id=f"{career.id}:{g['skill_name']}",
                 career_id=career.id,
+                career_name=career.name,
                 skill_name=g["skill_name"],
                 current_level=g["current_level"],
                 required_level=g["required_level"],
                 gap_score=g["gap_score"],
                 priority=g["priority"],
             )
-            db.add(gap_model)
-            gap_responses.append(
-                SkillGapResponse(
-                    id=gap_id,
-                    career_id=career.id,
-                    career_name=career.name,
-                    skill_name=g["skill_name"],
-                    current_level=g["current_level"],
-                    required_level=g["required_level"],
-                    gap_score=g["gap_score"],
-                    priority=g["priority"],
-                )
-            )
+            for g in gaps
+        ]
 
         # Calculate overall readiness
         if gaps:
@@ -95,5 +76,4 @@ def get_skill_gaps(
             )
         )
 
-    db.commit()
     return results
