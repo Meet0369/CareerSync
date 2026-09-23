@@ -247,3 +247,16 @@ class ChatMessage(Base):
     timestamp = Column(DateTime, default=utcnow)
 
     user = relationship("User", back_populates="chat_messages")
+
+
+# ──────────────────────────── Feedback ─────────────────────────
+class Feedback(Base):
+    __tablename__ = "feedback"
+
+    id = Column(String, primary_key=True, default=gen_uuid)
+    user_id = Column(String, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    rating = Column(Integer, nullable=False)
+    category = Column(String(80), nullable=False)
+    message = Column(Text, nullable=False)
+    contact_email = Column(String(255), nullable=True)
+    created_at = Column(DateTime, default=utcnow)

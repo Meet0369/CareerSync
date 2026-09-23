@@ -1,5 +1,5 @@
 from pydantic import BaseModel, EmailStr, Field
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Literal
 from datetime import datetime
 
 
@@ -7,7 +7,7 @@ from datetime import datetime
 class RegisterRequest(BaseModel):
     name: str = Field(..., min_length=2, max_length=120)
     email: EmailStr
-    password: str = Field(..., min_length=6)
+    password: str = Field(..., min_length=8, max_length=128)
     education_level: Optional[str] = None
 
 
@@ -17,11 +17,8 @@ class LoginRequest(BaseModel):
 
 
 class GoogleAuthRequest(BaseModel):
-    email: Optional[str] = None
-    name: Optional[str] = None
     credential: Optional[str] = None
     access_token: Optional[str] = None
-    avatar_url: Optional[str] = None
 
 
 class AuthResponse(BaseModel):
@@ -44,16 +41,16 @@ class UserResponse(BaseModel):
 
 # ──────────────────────── Profile ──────────────────────────────
 class ProfileUpdate(BaseModel):
-    age: Optional[int] = None
-    education_level: Optional[str] = None
-    stream: Optional[str] = None
-    academic_summary: Optional[str] = None
-    location: Optional[str] = None
-    preferred_work_style: Optional[str] = None
-    short_term_goals: Optional[str] = None
-    long_term_goals: Optional[str] = None
-    preferred_industry: Optional[str] = None
-    higher_study_plans: Optional[str] = None
+    age: Optional[int] = Field(None, ge=10, le=100)
+    education_level: Optional[str] = Field(None, max_length=120)
+    stream: Optional[str] = Field(None, max_length=120)
+    academic_summary: Optional[str] = Field(None, max_length=2000)
+    location: Optional[str] = Field(None, max_length=120)
+    preferred_work_style: Optional[str] = Field(None, max_length=40)
+    short_term_goals: Optional[str] = Field(None, max_length=1000)
+    long_term_goals: Optional[str] = Field(None, max_length=1000)
+    preferred_industry: Optional[str] = Field(None, max_length=120)
+    higher_study_plans: Optional[str] = Field(None, max_length=500)
 
 
 class ProfileResponse(BaseModel):
@@ -78,7 +75,7 @@ class ProfileResponse(BaseModel):
 class AcademicRecordCreate(BaseModel):
     subject: str
     marks: Optional[float] = None
-    percentage: Optional[float] = None
+    percentage: Optional[float] = Field(None, ge=0, le=100)
     grade: Optional[str] = None
     is_favorite: bool = False
     is_strong: bool = False
@@ -148,11 +145,21 @@ class StudentInterestResponse(BaseModel):
 
 
 # ──────────────────────── Assessment ───────────────────────────
+class AssessmentSkill(BaseModel):
+    name: str = Field(..., min_length=1, max_length=80)
+    proficiency_level: Literal["beginner", "intermediate", "advanced"] = "beginner"
+
+
+class AssessmentInterest(BaseModel):
+    name: str = Field(..., min_length=1, max_length=80)
+    interest_level: Literal["low", "medium", "high"] = "high"
+
+
 class AssessmentSubmit(BaseModel):
     profile: ProfileUpdate
-    academics: List[AcademicRecordCreate] = []
-    skills: List[Dict[str, str]] = []        # [{name, proficiency_level}]
-    interests: List[Dict[str, str]] = []     # [{name, interest_level}]
+    academics: List[AcademicRecordCreate] = Field(default_factory=list, max_length=30)
+    skills: List[AssessmentSkill] = Field(default_factory=list, max_length=60)
+    interests: List[AssessmentInterest] = Field(default_factory=list, max_length=30)
     preferences: Dict[str, Any] = {}
     goals: Dict[str, Any] = {}
 
@@ -201,6 +208,7 @@ class CareerMatchResponse(BaseModel):
     strong_matches: Optional[List[str]] = None
     areas_to_improve: Optional[List[str]] = None
     score_breakdown: Optional[Dict[str, float]] = None
+    interest_alignment_reason: Optional[str] = None
     created_at: Optional[datetime] = None
 
     class Config:
@@ -291,3 +299,19 @@ class DashboardResponse(BaseModel):
     current_roadmap: Optional[RoadmapResponse] = None
     recent_activity: List[Dict] = []
     assessment_completed: bool = False
+
+
+# ──────────────────────────── Feedback ─────────────────────────
+class FeedbackCreate(BaseModel):
+    rating: int = Field(..., ge=1, le=5)
+    category: str = Field(..., min_length=1, max_length=80)
+    message: str = Field(..., min_length=1, max_length=4000)
+    contact_email: Optional[EmailStr] = None
+
+
+class FeedbackResponse(BaseModel):
+    id: str
+    created_at: datetime
+
+    class Config:
+        from_attributes = True

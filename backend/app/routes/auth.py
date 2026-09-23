@@ -2,16 +2,23 @@
 
 import uuid
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import User, StudentProfile, StudentSkill, StudentInterest, Skill, Interest, AcademicRecord
 from app.schemas import RegisterRequest, LoginRequest, GoogleAuthRequest, AuthResponse, UserResponse
 from app.services.auth_service import hash_password, verify_password, create_access_token
+from app.services.google_auth import verify_google_identity, GoogleAuthError
+from app.config import get_settings
+from app.middleware.rate_limit import auth_rate_limit
+
+settings = get_settings()
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
+rate_limited = [Depends(auth_rate_limit)]
 
 
-@router.post("/register", response_model=AuthResponse)
+@router.post("/register", response_model=AuthResponse, dependencies=rate_limited)
 def register(req: RegisterRequest, db: Session = Depends(get_db)):
     existing = db.query(User).filter(User.email == req.email).first()
     if existing:
@@ -39,7 +46,7 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
     )
 
 
-@router.post("/login", response_model=AuthResponse)
+@router.post("/login", response_model=AuthResponse, dependencies=rate_limited)
 def login(req: LoginRequest, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.email == req.email).first()
     if not user or not verify_password(req.password, user.password_hash):
@@ -55,6 +62,8 @@ def login(req: LoginRequest, db: Session = Depends(get_db)):
 @router.post("/demo", response_model=AuthResponse)
 def demo_login(db: Session = Depends(get_db)):
     """Login as the demo student (Atmiya Patel). Creates the demo account if it doesn't exist."""
+    if not settings.ENABLE_DEMO_LOGIN:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Demo login is disabled")
     demo_email = "atmiya.patel@demo.careersync.com"
     user = db.query(User).filter(User.email == demo_email).first()
 
@@ -63,7 +72,7 @@ def demo_login(db: Session = Depends(get_db)):
         user = User(
             name="Atmiya Patel",
             email=demo_email,
-            password_hash=hash_password("demo123456"),
+            password_hash=hash_password(uuid.uuid4().hex),
             education_level="Undergraduate",
             is_demo=True,
         )
@@ -130,94 +139,29 @@ def demo_login(db: Session = Depends(get_db)):
     )
 
 
-import json
-import base64
-import urllib.request
+@router.post("/google", response_model=AuthResponse, dependencies=rate_limited)
+def google_login(req: GoogleAuthRequest, db: Session = Depends(get_db)):
+    """Authenticate with a Google ID token or access token, verified server-side."""
+    try:
+        email, name, _avatar_url = verify_google_identity(req.credential, req.access_token)
+    except GoogleAuthError as exc:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(exc))
 
-@router.post("/google", response_model=AuthResponse)
-def google_login(req: GoogleAuthRequest = None, db: Session = Depends(get_db)):
-    """Authenticate via real Google OAuth access_token/credential or simulated Google Sign-In."""
-    email = (req.email.strip() if req and req.email else "")
-    name = (req.name.strip() if req and req.name else "")
-
-    # 1. If real Google access_token is provided, verify with Google UserInfo API
-    if req and req.access_token:
-        try:
-            google_req = urllib.request.Request(
-                "https://www.googleapis.com/oauth2/v3/userinfo",
-                headers={"Authorization": f"Bearer {req.access_token}"}
-            )
-            with urllib.request.urlopen(google_req, timeout=8) as res:
-                google_info = json.loads(res.read().decode("utf-8"))
-                if google_info.get("email"):
-                    email = google_info.get("email").strip()
-                if google_info.get("name"):
-                    name = google_info.get("name").strip()
-        except Exception:
-            pass
-
-    # 2. If real Google ID token (credential) is provided, decode payload
-    elif req and req.credential:
-        try:
-            parts = req.credential.split(".")
-            if len(parts) >= 2:
-                padded = parts[1] + "=" * ((4 - len(parts[1]) % 4) % 4)
-                decoded = base64.urlsafe_b64decode(padded.encode()).decode("utf-8")
-                google_info = json.loads(decoded)
-                if google_info.get("email"):
-                    email = google_info.get("email").strip()
-                if google_info.get("name"):
-                    name = google_info.get("name").strip()
-        except Exception:
-            pass
-
-    # Fallback default if empty
-    if not email:
-        email = "atmiya.patel@gmail.com"
-    if not name:
-        name = "Atmiya Patel"
-
-    # Normalize demo aliases
-    if email in ["atmiya.patel@gmail.com", "atmiya.patel@demo.careersync.com"]:
-        return demo_login(db=db)
-
-    user = db.query(User).filter(User.email == email).first()
+    user = db.query(User).filter(func.lower(User.email) == email).first()
 
     if not user:
         user = User(
             name=name,
             email=email,
             password_hash=hash_password(f"google_oauth_{uuid.uuid4().hex}"),
-            education_level="Undergraduate",
             is_demo=False,
         )
         db.add(user)
         db.commit()
         db.refresh(user)
 
-        # Create basic profile
-        profile = StudentProfile(
-            user_id=user.id,
-            education_level="Undergraduate",
-            stream="Computer Science & Technology",
-            academic_summary="Authenticated via Google. Exploring personalized career synchronization.",
-            location="India",
-        )
-        db.add(profile)
-
-        # Seed essential default skills
-        starter_skills = ["Python", "JavaScript", "Problem Solving", "Communication"]
-        for s_name in starter_skills:
-            sk = db.query(Skill).filter(Skill.name == s_name).first()
-            if sk:
-                db.add(StudentSkill(user_id=user.id, skill_id=sk.id, proficiency_level="intermediate"))
-
-        starter_interests = ["Technology", "Problem Solving"]
-        for i_name in starter_interests:
-            it = db.query(Interest).filter(Interest.name == i_name).first()
-            if it:
-                db.add(StudentInterest(user_id=user.id, interest_id=it.id, interest_level="high"))
-
+        # Start with an empty profile; the student fills it in via the assessment
+        db.add(StudentProfile(user_id=user.id))
         db.commit()
 
     token = create_access_token(user.id)
