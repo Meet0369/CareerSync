@@ -4,158 +4,19 @@ import React, { useEffect, useState, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { api } from "@/services/api";
 import type { ChatMessage } from "@/types";
-import { Compass, User, Send, Lightbulb } from "lucide-react";
+import FormattedMessage from "@/components/ui/FormattedMessage";
+import { Check, Compass, Copy, Lightbulb, RotateCcw, Send, SquarePen, User } from "lucide-react";
 
+// Answered from the student's own roadmap, gaps and career data first
 const QUICK_PROMPTS = [
-  "What skills should I prioritize learning first?",
-  "Suggest 2 impactful projects for my portfolio",
-  "How can I prepare for an internship in my target field?",
-  "Can you review my skill gaps and suggest a 30-day focus plan?",
-  "What should I include on my resume for tech roles?",
+  "What should I work on next?",
+  "What are my biggest skill gaps?",
+  "Which courses should I take?",
+  "What is the future of my top career?",
+  "Suggest 2 portfolio projects for me",
+  "How do I prepare for internships?",
 ];
 
-/**
- * Rich message formatter that structures markdown-like text (headings, lists, bold, code)
- * with zero emojis and crisp theme-aware styling.
- */
-function FormattedMessage({ content }: { content: string }) {
-  const lines = content.split("\n");
-  const elements: React.ReactNode[] = [];
-  let currentList: { type: "bullet" | "number"; items: string[]; startNum?: number } | null = null;
-
-  const renderInline = (text: string) => {
-    const parts: React.ReactNode[] = [];
-    const regex = /(\*\*.*?\*\*|\*.*?\*|`.*?`)/g;
-    let lastIdx = 0;
-    let match;
-
-    while ((match = regex.exec(text)) !== null) {
-      if (match.index > lastIdx) {
-        parts.push(text.substring(lastIdx, match.index));
-      }
-      const raw = match[0];
-      if (raw.startsWith("**") && raw.endsWith("**")) {
-        parts.push(
-          <strong key={match.index} className="font-bold text-slate-900 dark:text-white">
-            {raw.slice(2, -2)}
-          </strong>
-        );
-      } else if (raw.startsWith("*") && raw.endsWith("*")) {
-        parts.push(
-          <em key={match.index} className="italic text-slate-600 dark:text-slate-300">
-            {raw.slice(1, -1)}
-          </em>
-        );
-      } else if (raw.startsWith("`") && raw.endsWith("`")) {
-        parts.push(
-          <code
-            key={match.index}
-            className="px-1.5 py-0.5 rounded bg-violet-500/10 border border-violet-500/20 text-violet-600 dark:text-violet-300 text-[11px] font-mono"
-          >
-            {raw.slice(1, -1)}
-          </code>
-        );
-      }
-      lastIdx = regex.lastIndex;
-    }
-    if (lastIdx < text.length) {
-      parts.push(text.substring(lastIdx));
-    }
-    return parts;
-  };
-
-  const flushList = (keyPrefix: string) => {
-    if (!currentList) return null;
-    const list = currentList;
-    currentList = null;
-    return (
-      <div key={`${keyPrefix}-list`} className="space-y-1.5 my-2 pl-0.5">
-        {list.items.map((item, idx) => (
-          <div key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm">
-            {list.type === "bullet" ? (
-              <span className="w-1.5 h-1.5 rounded-full bg-violet-500 dark:bg-violet-400 mt-2 flex-shrink-0" />
-            ) : (
-              <span className="w-4 h-4 rounded-full bg-violet-500/15 border border-violet-500/30 text-violet-600 dark:text-violet-300 text-[10px] font-black flex items-center justify-center flex-shrink-0 mt-0.5">
-                {(list.startNum || 1) + idx}
-              </span>
-            )}
-            <span className="flex-1 leading-relaxed text-slate-700 dark:text-slate-200">
-              {renderInline(item)}
-            </span>
-          </div>
-        ))}
-      </div>
-    );
-  };
-
-  lines.forEach((line, idx) => {
-    const trimmed = line.trim();
-
-    // Empty line
-    if (!trimmed) {
-      if (currentList) {
-        elements.push(flushList(`flush-${idx}`));
-      }
-      return;
-    }
-
-    // Heading ###
-    if (trimmed.startsWith("###")) {
-      if (currentList) elements.push(flushList(`flush-${idx}`));
-      const headingText = trimmed.replace(/^###\s*/, "");
-      elements.push(
-        <h3
-          key={`h3-${idx}`}
-          className="font-bold text-xs sm:text-sm text-violet-700 dark:text-violet-300 mt-3 mb-1.5 border-b border-violet-500/15 pb-1 flex items-center gap-1.5"
-        >
-          <span className="w-1.5 h-1.5 rounded-sm bg-violet-500 inline-block" />
-          {renderInline(headingText)}
-        </h3>
-      );
-      return;
-    }
-
-    // Bullet item • or - or *
-    if (trimmed.startsWith("•") || trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
-      const cleanItem = trimmed.replace(/^(•|-|\*)\s*/, "");
-      if (!currentList || currentList.type !== "bullet") {
-        if (currentList) elements.push(flushList(`flush-${idx}`));
-        currentList = { type: "bullet", items: [cleanItem] };
-      } else {
-        currentList.items.push(cleanItem);
-      }
-      return;
-    }
-
-    // Numbered list item 1. or 2.
-    const numMatch = trimmed.match(/^(\d+)\.\s+(.*)/);
-    if (numMatch) {
-      const num = parseInt(numMatch[1], 10);
-      const cleanItem = numMatch[2];
-      if (!currentList || currentList.type !== "number") {
-        if (currentList) elements.push(flushList(`flush-${idx}`));
-        currentList = { type: "number", items: [cleanItem], startNum: num };
-      } else {
-        currentList.items.push(cleanItem);
-      }
-      return;
-    }
-
-    // Regular paragraph
-    if (currentList) elements.push(flushList(`flush-${idx}`));
-    elements.push(
-      <p key={`p-${idx}`} className="text-xs sm:text-sm leading-relaxed my-1.5 text-slate-700 dark:text-slate-200">
-        {renderInline(trimmed)}
-      </p>
-    );
-  });
-
-  if (currentList) {
-    elements.push(flushList("final"));
-  }
-
-  return <div className="space-y-0.5">{elements}</div>;
-}
 
 export default function MentorPage() {
   const { user } = useAuth();
@@ -202,11 +63,39 @@ export default function MentorPage() {
       });
   }, [user?.name]);
 
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const handleCopy = async (msg: ChatMessage) => {
+    try {
+      await navigator.clipboard.writeText(msg.message);
+      setCopiedId(msg.id);
+      setTimeout(() => setCopiedId(null), 1500);
+    } catch {
+      // Clipboard can be blocked; nothing else to do
+    }
+  };
+
+  const [clearing, setClearing] = useState(false);
+  const handleNewChat = async () => {
+    if (!window.confirm("Start a new conversation? Your current chat history will be deleted.")) return;
+    setClearing(true);
+    try {
+      await api.chat.clearHistory();
+      setMessages([]);
+    } catch {
+      // Keep the conversation if deleting failed
+    } finally {
+      setClearing(false);
+    }
+  };
+
+  const [failedText, setFailedText] = useState<string | null>(null);
+
   const handleSend = async (textToSend?: string) => {
     const messageText = (textToSend || input).trim();
     if (!messageText || loading) return;
 
     setInput("");
+    setFailedText(null);
     const tempUserMsg: ChatMessage = {
       id: `temp-${++localMessageId.current}`,
       role: "user",
@@ -226,17 +115,32 @@ export default function MentorPage() {
       const errorMsg: ChatMessage = {
         id: `err-${++localMessageId.current}`,
         role: "assistant",
-        message: `Sorry, I couldn't answer that: ${err instanceof Error ? err.message : "the guidance service is unavailable"}. Please try again.`,
+        message: `Sorry, I couldn't answer that: ${err instanceof Error ? err.message : "the guidance service is unavailable"}.`,
         timestamp: new Date().toISOString(),
       };
-      setMessages((prev) => [...prev, errorMsg]);
+      setMessages((prev) => [...prev.filter((m) => m.id !== tempUserMsg.id), errorMsg]);
+      setFailedText(messageText);
     } finally {
       setLoading(false);
       setTimeout(() => scrollToBottom("smooth"), 30);
     }
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  // Other pages can open the mentor with a question, e.g. /mentor?ask=...
+  const askedFromUrl = useRef(false);
+  useEffect(() => {
+    if (initialLoading || askedFromUrl.current) return;
+    askedFromUrl.current = true;
+    const ask = new URLSearchParams(window.location.search).get("ask");
+    if (ask) {
+      window.history.replaceState(null, "", "/mentor");
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-off send of a question passed in the URL
+      handleSend(ask);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once, after history has loaded
+  }, [initialLoading]);
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleSend();
@@ -257,27 +161,23 @@ export default function MentorPage() {
 
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                CareerSync Navigator
-              </h1>
-              <span className="text-[9px] font-black uppercase tracking-[0.2em] px-2 py-0.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-300">
-                Personalized
-              </span>
+              <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">AI Career Mentor</h1>
             </div>
-            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
-              Tailored career guidance tuned to your profile, skills, and goals
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+              Knows your skills, gaps, matches and roadmap progress
             </p>
           </div>
         </div>
 
-        {user && (
-          <div className="hidden sm:block text-right text-xs">
-            <span className="text-slate-400 dark:text-slate-500 text-[10px] block">Active Profile</span>
-            <div className="font-bold text-slate-800 dark:text-slate-200">
-              {user.name} ({user.education_level || "Student"})
-            </div>
-          </div>
-        )}
+        <button
+          type="button"
+          onClick={handleNewChat}
+          disabled={clearing || loading || messages.length === 0}
+          className="px-3 py-2 rounded-xl border border-slate-200 dark:border-white/[0.1] text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] disabled:opacity-40 flex items-center gap-1.5"
+        >
+          <SquarePen className="w-4 h-4" aria-hidden="true" />
+          <span className="hidden sm:inline">New chat</span>
+        </button>
       </div>
 
       {/* Chat Messages Container (Isolated scroll container) */}
@@ -294,6 +194,13 @@ export default function MentorPage() {
           </div>
         ) : (
           <>
+            {messages.length === 0 && (
+              <div className="h-full flex flex-col items-center justify-center text-center px-4">
+                <Compass className="w-10 h-10 text-violet-500 mb-3" aria-hidden="true" />
+                <p className="text-base font-semibold text-slate-900 dark:text-white">What would you like to work on today?</p>
+                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">Pick a suggestion below or ask anything about your career.</p>
+              </div>
+            )}
             {messages.map((msg) => {
               const isUser = msg.role === "user";
               return (
@@ -320,7 +227,7 @@ export default function MentorPage() {
 
                   {/* Bubble */}
                   <div
-                    className={`max-w-[90%] sm:max-w-[80%] p-3.5 sm:p-4 rounded-2xl text-xs sm:text-sm leading-relaxed shadow-sm ${
+                    className={`group/msg relative max-w-[90%] sm:max-w-[80%] p-3.5 sm:p-4 rounded-2xl text-sm leading-relaxed shadow-sm ${
                       isUser
                         ? "bg-gradient-to-r from-violet-600 to-blue-600 text-white rounded-tr-sm shadow-violet-500/10 font-medium"
                         : "bg-white dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.06] text-slate-800 dark:text-slate-200 rounded-tl-sm"
@@ -329,7 +236,29 @@ export default function MentorPage() {
                     {isUser ? (
                       <p className="whitespace-pre-line">{msg.message}</p>
                     ) : (
-                      <FormattedMessage content={msg.message} />
+                      <>
+                        <FormattedMessage content={msg.message} />
+                        {msg.id !== "welcome" && !msg.id.startsWith("err-") && (
+                          <button
+                            type="button"
+                            onClick={() => handleCopy(msg)}
+                            className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-violet-700 dark:hover:text-violet-300"
+                          >
+                            {copiedId === msg.id ? <Check className="w-3.5 h-3.5" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
+                            {copiedId === msg.id ? "Copied" : "Copy"}
+                          </button>
+                        )}
+                        {msg.id.startsWith("err-") && failedText && (
+                          <button
+                            type="button"
+                            onClick={() => handleSend(failedText)}
+                            className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-violet-700 dark:text-violet-300 hover:underline"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                            Try again
+                          </button>
+                        )}
+                      </>
                     )}
                   </div>
                 </div>
@@ -361,7 +290,7 @@ export default function MentorPage() {
             type="button"
             onClick={() => handleSend(prompt)}
             disabled={loading}
-            className="flex-shrink-0 text-[11px] font-semibold px-3 py-1.5 rounded-full bg-white/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.06] text-slate-600 dark:text-slate-400 hover:text-violet-600 dark:hover:text-violet-300 hover:border-violet-500/40 transition-all flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-40"
+            className="flex-shrink-0 text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-full bg-white/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.06] text-slate-600 dark:text-slate-400 hover:text-violet-600 dark:hover:text-violet-300 hover:border-violet-500/40 transition-all flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-40"
           >
             <Lightbulb className="w-3 h-3 text-amber-500 flex-shrink-0" />
             <span>{prompt}</span>
@@ -370,21 +299,30 @@ export default function MentorPage() {
       </div>
 
       {/* Chat Input Bar (Fixed row) */}
-      <div className="flex-shrink-0 glass-card rounded-2xl p-1.5 sm:p-2 flex items-center gap-2 shadow-lg">
-        <input
-          type="text"
+      <div className="flex-shrink-0 glass-card rounded-2xl p-1.5 sm:p-2 flex items-end gap-2 shadow-lg">
+        <label htmlFor="mentor-input" className="sr-only">
+          Ask the mentor
+        </label>
+        <textarea
+          id="mentor-input"
+          rows={1}
           value={input}
-          onChange={(e) => setInput(e.target.value)}
+          onChange={(e) => {
+            setInput(e.target.value);
+            // Grow with the text, up to about 5 lines
+            e.target.style.height = "auto";
+            e.target.style.height = `${Math.min(e.target.scrollHeight, 140)}px`;
+          }}
           onKeyDown={handleKeyDown}
-          placeholder="Ask Career Navigator about skills, portfolio projects, interview prep..."
-          className="flex-1 px-3 sm:px-4 py-2.5 sm:py-3 bg-transparent text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none"
+          placeholder="Ask about skills, courses, projects, interviews... (Shift+Enter for a new line)"
+          className="flex-1 resize-none px-3 sm:px-4 py-2.5 sm:py-3 bg-transparent text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none !shadow-none !border-0"
         />
 
         <button
           type="button"
           disabled={loading || !input.trim()}
           onClick={() => handleSend()}
-          className="px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 hover:from-violet-500 hover:to-blue-500 text-white font-bold text-xs shadow-lg shadow-violet-500/20 disabled:opacity-30 transition-all flex items-center gap-2 cursor-pointer"
+          className="px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold text-sm shadow-lg shadow-violet-500/20 disabled:opacity-30 transition-all flex items-center gap-2 cursor-pointer"
         >
           <span>Send</span>
           <Send className="w-3.5 h-3.5" />

@@ -131,6 +131,7 @@ Student Profile:
 - Primary Target Career: {_clean(student_context.get('target_career', 'Not selected yet'))}
 - Stated Goals: {_clean(student_context.get('goals', 'Career growth'))}
 
+{_grounding(student_context)}
 Recent Conversation Context:
 {history_text}
 
@@ -155,6 +156,20 @@ Instructions:
 
         from app.ai.fallback import FallbackAIService
         return await FallbackAIService().chat(message, student_context, history)
+
+
+def _grounding(ctx: Dict) -> str:
+    """Roadmap progress and skill gaps, so answers reflect where the student actually is."""
+    lines = []
+    roadmap = ctx.get("active_roadmap")
+    if roadmap:
+        lines.append(f"Roadmap: {roadmap['career']}, {roadmap['completed']}/{roadmap['total']} steps done.")
+        if roadmap.get("current_step"):
+            lines.append(f"Current step: {roadmap['current_step']['title']}")
+    gaps = [g for g in ctx.get("skill_gaps", []) if g["gap_score"] > 0][:5]
+    if gaps:
+        lines.append("Biggest skill gaps: " + ", ".join(f"{g['skill_name']} ({g['current_level']}%→{g['required_level']}%)" for g in gaps))
+    return ("Progress:\n- " + "\n- ".join(lines) + "\n") if lines else ""
 
 
 def _validate_roadmap_steps(data: object) -> List[Dict]:

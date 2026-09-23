@@ -188,7 +188,7 @@ export default function RegisterPage() {
               <div className="absolute inset-0 flex items-center">
                 <div className="w-full h-[1px] bg-slate-200 dark:bg-white/10" />
               </div>
-              <span className="relative px-3 bg-white dark:bg-[#121526] text-[10px] text-slate-500 uppercase tracking-[0.18em] font-bold">
+              <span className="relative px-3 bg-white dark:bg-[#121526] text-xs text-slate-500 uppercase tracking-[0.18em] font-bold">
                 Or Register with Email
               </span>
             </div>
@@ -200,7 +200,7 @@ export default function RegisterPage() {
                   Full Name
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
                     <User className="w-4 h-4" />
                   </div>
                   <input
@@ -221,7 +221,7 @@ export default function RegisterPage() {
                     Email Address
                   </label>
                   {emailTouched && (
-                    <span className="text-[10px] font-semibold">
+                    <span className="text-xs font-semibold">
                       {isEmailValid ? (
                         <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
                           <CheckCircle2 className="w-3 h-3" /> Valid
@@ -233,7 +233,7 @@ export default function RegisterPage() {
                   )}
                 </div>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
                     <Mail className="w-4 h-4" />
                   </div>
                   <input
@@ -261,7 +261,7 @@ export default function RegisterPage() {
                   Education Level
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
                     <GraduationCap className="w-4 h-4" />
                   </div>
                   <select
@@ -296,14 +296,14 @@ export default function RegisterPage() {
                     Password
                   </label>
                   {password.length > 0 && (
-                    <span className={`text-[10px] font-bold ${strength.text}`}>
+                    <span className={`text-xs font-bold ${strength.text}`}>
                       {strength.label}
                     </span>
                   )}
                 </div>
 
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
                     <Lock className="w-4 h-4" />
                   </div>
                   <input
@@ -318,7 +318,7 @@ export default function RegisterPage() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -340,7 +340,7 @@ export default function RegisterPage() {
                     Confirm Password
                   </label>
                   {confirmPassword.length > 0 && (
-                    <span className="text-[10px] font-semibold">
+                    <span className="text-xs font-semibold">
                       {passwordsMatch ? (
                         <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
                           <CheckCircle2 className="w-3 h-3" /> Matches
@@ -353,7 +353,7 @@ export default function RegisterPage() {
                 </div>
 
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
                     <Lock className="w-4 h-4" />
                   </div>
                   <input
@@ -371,7 +371,7 @@ export default function RegisterPage() {
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
                   >
                     {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -388,7 +388,7 @@ export default function RegisterPage() {
                   onChange={(e) => setAgreedTerms(e.target.checked)}
                   className="w-4 h-4 mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-violet-500 cursor-pointer"
                 />
-                <label htmlFor="terms" className="text-[11px] text-slate-600 dark:text-slate-400 leading-tight select-none cursor-pointer">
+                <label htmlFor="terms" className="text-xs text-slate-600 dark:text-slate-400 leading-tight select-none cursor-pointer">
                   I agree to the CareerSync <Link href="/terms" className="text-blue-600 dark:text-blue-400 underline">Terms of Service</Link> and <Link href="/privacy" className="text-blue-600 dark:text-blue-400 underline">Privacy Policy</Link>.
                 </label>
               </div>
@@ -417,7 +417,7 @@ export default function RegisterPage() {
               <div className="absolute inset-0 flex items-center">
                 <div className="w-full h-[1px] bg-slate-200 dark:bg-white/10" />
               </div>
-              <span className="relative px-3 bg-white dark:bg-[#121526] text-[10px] text-slate-500 uppercase tracking-[0.18em] font-bold">
+              <span className="relative px-3 bg-white dark:bg-[#121526] text-xs text-slate-500 uppercase tracking-[0.18em] font-bold">
                 Or Instant Preview
               </span>
             </div>

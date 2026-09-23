@@ -157,8 +157,10 @@ export default function ProfilePage() {
   };
 
   // Dynamic live calculated average
-  const avgAcademicScore = academics.length > 0
-    ? Math.round(academics.reduce((acc, a) => acc + (Number(a.percentage) || 0), 0) / academics.length)
+  // Subjects without a score don't count towards the average
+  const scoredAcademics = academics.filter((a) => typeof a.percentage === "number");
+  const avgAcademicScore = scoredAcademics.length > 0
+    ? Math.round(scoredAcademics.reduce((acc, a) => acc + (a.percentage ?? 0), 0) / scoredAcademics.length)
     : null;
 
   if (loading) {
@@ -197,8 +199,8 @@ export default function ProfilePage() {
                   {user?.name || "Student Profile"}
                 </h1>
                 {user?.is_demo && (
-                  <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-600 dark:text-cyan-300">
-                    Verified Demo Student
+                  <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-600 dark:text-cyan-300">
+                    Demo account
                   </span>
                 )}
               </div>
@@ -220,8 +222,8 @@ export default function ProfilePage() {
           <div className="flex items-center gap-3 self-stretch sm:self-center">
             {avgAcademicScore !== null && (
               <div className="px-4 py-3 rounded-2xl bg-gradient-to-br from-cyan-500/10 to-blue-500/5 border border-cyan-500/20 text-center flex-1 sm:flex-initial">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block">
-                  Live Avg Score
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                  Academic average
                 </span>
                 <span className="text-xl font-black text-cyan-600 dark:text-cyan-400 animate-scale-in">
                   {avgAcademicScore}%
@@ -229,11 +231,11 @@ export default function ProfilePage() {
               </div>
             )}
             <div className="px-4 py-3 rounded-2xl bg-slate-100 dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.06] text-center flex-1 sm:flex-initial">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block">Skills</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">Skills</span>
               <span className="text-xl font-black text-violet-600 dark:text-violet-400">{skills.length}</span>
             </div>
             <div className="px-4 py-3 rounded-2xl bg-slate-100 dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.06] text-center flex-1 sm:flex-initial">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block">Interests</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">Interests</span>
               <span className="text-xl font-black text-pink-600 dark:text-pink-400">{interests.length}</span>
             </div>
           </div>
@@ -254,7 +256,7 @@ export default function ProfilePage() {
         </div>
       )}
 
-      {/* ─── Interactive Academic Performance Records (Editable, Fixes 82%, Clamps 0-100) ─── */}
+      {/* ─── Academic records (editable, clamped to 0–100) ─── */}
       <div className="glass-card rounded-3xl p-6 sm:p-8 shadow-xl space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-white/[0.06]">
           <div>
@@ -350,7 +352,7 @@ export default function ProfilePage() {
                   className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
                     a.is_favorite
                       ? "bg-pink-500/15 border-pink-500/30 text-pink-600 dark:text-pink-300"
-                      : "bg-white dark:bg-white/[0.03] border-slate-200 dark:border-white/[0.06] text-slate-400 hover:text-slate-600"
+                      : "bg-white dark:bg-white/[0.03] border-slate-200 dark:border-white/[0.06] text-slate-500 hover:text-slate-600"
                   }`}
                 >
                   <Heart className={`w-3.5 h-3.5 ${a.is_favorite ? "fill-pink-500 text-pink-500" : ""}`} />
@@ -363,7 +365,7 @@ export default function ProfilePage() {
                   className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
                     a.is_strong
                       ? "bg-cyan-500/15 border-cyan-500/30 text-cyan-600 dark:text-cyan-300"
-                      : "bg-white dark:bg-white/[0.03] border-slate-200 dark:border-white/[0.06] text-slate-400 hover:text-slate-600"
+                      : "bg-white dark:bg-white/[0.03] border-slate-200 dark:border-white/[0.06] text-slate-500 hover:text-slate-600"
                   }`}
                 >
                   <Zap className={`w-3.5 h-3.5 ${a.is_strong ? "fill-cyan-500 text-cyan-500" : ""}`} />
@@ -373,7 +375,7 @@ export default function ProfilePage() {
                 <button
                   type="button"
                   onClick={() => handleRemoveSubject(idx)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer ml-1"
+                  className="p-1.5 rounded-lg text-slate-500 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer ml-1"
                   title="Remove subject"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -383,7 +385,7 @@ export default function ProfilePage() {
           ))}
 
           {academics.length === 0 && (
-            <div className="text-center py-8 text-xs text-slate-400 border border-dashed border-slate-200 dark:border-white/10 rounded-2xl">
+            <div className="text-center py-8 text-xs text-slate-500 border border-dashed border-slate-200 dark:border-white/10 rounded-2xl">
               No academic records recorded yet. Click &quot;Add Subject&quot; above to add your coursework.
             </div>
           )}
@@ -550,7 +552,7 @@ export default function ProfilePage() {
                 className="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/[0.06] hover:border-violet-500/30 transition-all flex items-center gap-2"
               >
                 <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">{s.skill_name}</span>
-                <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-md bg-violet-500/15 text-violet-600 dark:text-violet-300">
+                <span className="text-xs font-bold uppercase px-1.5 py-0.5 rounded-md bg-violet-500/15 text-violet-600 dark:text-violet-300">
                   {s.proficiency_level}
                 </span>
               </div>

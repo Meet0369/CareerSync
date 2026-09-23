@@ -46,7 +46,7 @@ export default function SettingsPage() {
             <span>Student Credentials & Session</span>
           </h2>
           {user?.is_demo && (
-            <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-600 dark:text-cyan-300">
+            <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-600 dark:text-cyan-300">
               Demo Account
             </span>
           )}
@@ -55,21 +55,21 @@ export default function SettingsPage() {
         {user ? (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/[0.04]">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-1">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">
                 Full Name
               </span>
               <span className="text-base font-bold text-slate-900 dark:text-white">{user.name}</span>
             </div>
 
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/[0.04]">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-1">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">
                 Email Address
               </span>
               <span className="text-sm font-mono text-slate-700 dark:text-slate-300 truncate block">{user.email}</span>
             </div>
 
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/[0.04]">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-1">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">
                 Account Level
               </span>
               <span className="text-sm font-semibold text-violet-600 dark:text-violet-400">
@@ -174,10 +174,10 @@ export default function SettingsPage() {
                   <Server className="w-3.5 h-3.5 text-emerald-500" />
                   <span>Core Platform Engine</span>
                 </span>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400">High-Availability Guidance Services</span>
+                <span className="text-xs text-slate-500 dark:text-slate-400">High-Availability Guidance Services</span>
               </div>
             </div>
-            <span className={`font-bold px-2.5 py-1 rounded-full border text-[11px] ${
+            <span className={`font-bold px-2.5 py-1 rounded-full border text-xs ${
               apiOnline === false
                 ? "bg-rose-500/15 border-rose-500/30 text-rose-500 dark:text-rose-400"
                 : "bg-emerald-500/15 border-emerald-500/30 text-emerald-600 dark:text-emerald-400"
@@ -195,10 +195,10 @@ export default function SettingsPage() {
                   <Database className="w-3.5 h-3.5 text-blue-500" />
                   <span>Career Knowledge Base & Taxonomy</span>
                 </span>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400">Industry Standards & Role Competency Matrix</span>
+                <span className="text-xs text-slate-500 dark:text-slate-400">Industry Standards & Role Competency Matrix</span>
               </div>
             </div>
-            <span className="font-bold px-2.5 py-1 rounded-full border text-[11px] bg-emerald-500/15 border-emerald-500/30 text-emerald-600 dark:text-emerald-400">
+            <span className="font-bold px-2.5 py-1 rounded-full border text-xs bg-emerald-500/15 border-emerald-500/30 text-emerald-600 dark:text-emerald-400">
               Connected
             </span>
           </div>
@@ -212,10 +212,10 @@ export default function SettingsPage() {
                   <Cpu className="w-3.5 h-3.5 text-cyan-500" />
                   <span>Career Intelligence & Alignment</span>
                 </span>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400">Multifactor Skill Gap & Role Matching</span>
+                <span className="text-xs text-slate-500 dark:text-slate-400">Multifactor Skill Gap & Role Matching</span>
               </div>
             </div>
-            <span className="font-bold px-2.5 py-1 rounded-full border text-[11px] bg-cyan-500/15 border-cyan-500/30 text-cyan-600 dark:text-cyan-400">
+            <span className="font-bold px-2.5 py-1 rounded-full border text-xs bg-cyan-500/15 border-cyan-500/30 text-cyan-600 dark:text-cyan-400">
               Active
             </span>
           </div>

@@ -30,19 +30,20 @@ export default function Logo({
   const isIconOnly = variant === "icon";
 
   const lightSrc = isIconOnly
-    ? "/logo-emblem.png"
+    ? "/logo-emblem.webp"
     : isStacked
-    ? "/logo-stacked-light.png"
-    : "/logo-horizontal-light.png";
+    ? "/logo-stacked-light.webp"
+    : "/logo-horizontal-light.webp";
 
   const darkSrc = isIconOnly
-    ? "/logo-emblem.png"
+    ? "/logo-emblem.webp"
     : isStacked
-    ? "/logo-stacked-dark.png"
-    : "/logo-horizontal-dark.png";
+    ? "/logo-stacked-dark.webp"
+    : "/logo-horizontal-dark.webp";
 
-  // Intrinsic sizes of the source files (keeps aspect ratio; CSS sets the rendered height)
-  const [width, height] = isIconOnly ? [731, 739] : isStacked ? [636, 570] : [1243, 320];
+  // Pre-sized WebP files (176px tall, enough for 2x screens), served as-is.
+  // They bypass Next's image optimizer, which hung on this machine when converting new sizes.
+  const [width, height] = isIconOnly ? [174, 176] : isStacked ? [196, 176] : [684, 176];
 
   const content = (
     <div
@@ -54,7 +55,7 @@ export default function Logo({
         alt="CareerSync"
         width={width}
         height={height}
-        sizes="240px"
+        unoptimized
         priority
         className="dark:hidden h-full w-auto max-w-full object-contain block drop-shadow-sm"
       />
@@ -64,7 +65,7 @@ export default function Logo({
         alt="CareerSync"
         width={width}
         height={height}
-        sizes="240px"
+        unoptimized
         priority
         className="hidden dark:block h-full w-auto max-w-full object-contain drop-shadow-[0_2px_12px_rgba(56,189,248,0.25)]"
       />

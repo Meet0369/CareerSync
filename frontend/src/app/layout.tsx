@@ -12,7 +12,7 @@ const inter = Inter({
 });
 
 const spaceGrotesk = Space_Grotesk({
-  variable: "--font-heading",
+  variable: "--font-space-grotesk",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
 });
@@ -36,11 +36,11 @@ const THEME_INIT_SCRIPT = `try{var t=localStorage.getItem("theme")||"dark";docum
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable} h-full antialiased dark`} suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable} h-full antialiased dark`} suppressHydrationWarning data-scroll-behavior="smooth">
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-full flex flex-col font-[family-name:var(--font-inter)] bg-slate-50 dark:bg-[#0a0c14] text-slate-900 dark:text-slate-100 transition-colors duration-300">
+      <body className="min-h-full flex flex-col font-sans bg-slate-50 dark:bg-[#0a0c14] text-slate-900 dark:text-slate-100 transition-colors duration-300">
         <Script src="https://accounts.google.com/gsi/client" strategy="afterInteractive" />
         <Providers>
           <a

@@ -96,7 +96,7 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
         {/* Metric 1: Career Readiness */}
         <div className="p-6 rounded-3xl bg-white/85 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.08] shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 group">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">
+          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-[0.2em] mb-3">
             <span>Readiness Index</span>
             <span className="w-8 h-8 rounded-xl bg-violet-50 dark:bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center">
               <BarChart3 className="w-4 h-4" />
@@ -105,7 +105,7 @@ export default function DashboardPage() {
           <div className="text-3xl font-black text-slate-900 dark:text-white">
             {readiness > 0 ? `${Math.round(readiness)}%` : "Pending"}
           </div>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             {readiness > 0 ? "Average across top matching roles" : "Complete assessment to compute"}
           </p>
           <div className="w-full bg-slate-100 dark:bg-white/[0.06] h-1.5 rounded-full mt-3 overflow-hidden">
@@ -118,7 +118,7 @@ export default function DashboardPage() {
 
         {/* Metric 2: Top Matched Role */}
         <div className="p-6 rounded-3xl bg-white/85 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.08] shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 group">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">
+          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-[0.2em] mb-3">
             <span>Best Match</span>
             <span className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
               <Star className="w-4 h-4" />
@@ -127,14 +127,14 @@ export default function DashboardPage() {
           <div className="text-xl font-black text-slate-900 dark:text-white line-clamp-1">
             {topMatches[0]?.career_name || "Assessment Required"}
           </div>
-          <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold mt-1">
+          <p className="text-xs text-emerald-600 dark:text-emerald-400 font-bold mt-1">
             {topMatches[0] ? `${Math.round(topMatches[0].match_percentage)}% compatibility` : "No matches yet"}
           </p>
         </div>
 
         {/* Metric 3: Active Roadmap Progress */}
         <div className="p-6 rounded-3xl bg-white/85 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.08] shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 group">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">
+          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-[0.2em] mb-3">
             <span>Active Roadmap</span>
             <span className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center">
               <Map className="w-4 h-4" />
@@ -143,7 +143,7 @@ export default function DashboardPage() {
           <div className="text-3xl font-black text-slate-900 dark:text-white">
             {currentRoadmap ? `${Math.round(currentRoadmap.progress_percentage)}%` : "0%"}
           </div>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">
             {currentRoadmap ? currentRoadmap.title : "No active roadmap"}
           </p>
           <div className="w-full bg-slate-100 dark:bg-white/[0.06] h-1.5 rounded-full mt-3 overflow-hidden">
@@ -156,7 +156,7 @@ export default function DashboardPage() {
 
         {/* Metric 4: Career Navigator Status */}
         <div className="p-6 rounded-3xl bg-white/85 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.08] shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 group">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">
+          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-[0.2em] mb-3">
             <span>Navigator</span>
             <span className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center">
               <Compass className="w-4 h-4" />
@@ -166,7 +166,7 @@ export default function DashboardPage() {
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
             <span>Online & Ready</span>
           </div>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             Context synced with your profile
           </p>
           <Link
@@ -190,7 +190,7 @@ export default function DashboardPage() {
                 <h2 className="text-lg font-black text-slate-900 dark:text-white">
                   Top Recommended Careers
                 </h2>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   Synthesized through multi-factor competency benchmarking
                 </p>
               </div>
@@ -228,7 +228,7 @@ export default function DashboardPage() {
                         <h3 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-violet-600 dark:group-hover:text-violet-300 transition-colors">
                           {match.career_name}
                         </h3>
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400 capitalize">
+                        <span className="text-xs text-slate-500 dark:text-slate-400 capitalize">
                           {match.career_category}
                         </span>
                       </div>
@@ -239,7 +239,7 @@ export default function DashboardPage() {
                         <div className="text-base font-black gradient-text">
                           {Math.round(match.match_percentage)}%
                         </div>
-                        <span className="text-[9px] text-slate-500 uppercase font-bold tracking-wider">Match</span>
+                        <span className="text-xs text-slate-500 uppercase font-bold tracking-wider">Match</span>
                       </div>
                       <Link
                         href={`/skill-gap?career_id=${match.career_id}`}
@@ -261,7 +261,7 @@ export default function DashboardPage() {
                 <h2 className="text-lg font-black text-slate-900 dark:text-white">
                   Skill Competency & Gaps
                 </h2>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   Priority skills to level up for your target career
                 </p>
               </div>
@@ -313,7 +313,7 @@ export default function DashboardPage() {
                 <h2 className="text-lg font-black text-slate-900 dark:text-white">
                   Active Career Roadmap
                 </h2>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                   {currentRoadmap ? currentRoadmap.career_name : "Structured Curriculum"}
                 </p>
               </div>
@@ -375,14 +375,14 @@ export default function DashboardPage() {
                             {step.title}
                           </h4>
                           <span
-                            className={`text-[9px] font-black uppercase tracking-wider ${
-                              isDone ? "text-emerald-600 dark:text-emerald-400" : isDoing ? "text-violet-600 dark:text-violet-400" : "text-slate-400"
+                            className={`text-xs font-black uppercase tracking-wider ${
+                              isDone ? "text-emerald-600 dark:text-emerald-400" : isDoing ? "text-violet-600 dark:text-violet-400" : "text-slate-500"
                             }`}
                           >
                             {step.status.replace("_", " ")}
                           </span>
                         </div>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
                           {step.skill ? `Focus: ${step.skill}` : step.description}
                         </p>
                       </div>

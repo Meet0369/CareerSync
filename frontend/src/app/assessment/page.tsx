@@ -19,6 +19,7 @@ import {
   ArrowRight,
   ArrowLeft,
   ChevronRight,
+  ClipboardCheck,
 } from "lucide-react";
 
 const SKILL_CATEGORIES: Record<string, string[]> = {
@@ -154,7 +155,15 @@ export default function AssessmentPage() {
       api.profile.getAcademics(),
       api.profile.getSkills(),
       api.profile.getInterests(),
-    ]).then(([profile, academics, skills, interests]) => {
+      api.assessment.getAll(),
+    ]).then(([profile, academics, skills, interests, previous]) => {
+      // Work-style answers and desired field only live on the last assessment
+      if (previous.status === "fulfilled" && previous.value.length > 0) {
+        const answers = previous.value[0].answers ?? {};
+        if (answers.preferences) setPreferences((p) => ({ ...p, ...answers.preferences }));
+        const desired = answers.goals?.desired_field;
+        if (desired) setGoals((g) => ({ ...g, desired_field: desired }));
+      }
       if (profile.status === "fulfilled" && profile.value) {
         const p = profile.value;
         if (p.education_level) setEducationLevel(p.education_level);
@@ -198,6 +207,7 @@ export default function AssessmentPage() {
     { num: 3, title: "Interests", label: "Interests & Passions", icon: Heart },
     { num: 4, title: "Preferences", label: "Work Style", icon: Target },
     { num: 5, title: "Goals", label: "Future Vision", icon: Compass },
+    { num: 6, title: "Review", label: "Review & Submit", icon: ClipboardCheck },
   ];
 
   const scoredSubjects = subjects.filter((s) => s.percentage !== null);
@@ -335,6 +345,7 @@ export default function AssessmentPage() {
           ...preferences,
         },
         goals: {
+          desired_field: goals.desired_field,
           short_term: goals.short_term,
           long_term: goals.long_term,
           preferred_industry: goals.preferred_industry,
@@ -372,7 +383,7 @@ export default function AssessmentPage() {
       {/* Page Header */}
       <div className="text-center mb-10 animate-fade-in-up">
         <span className="text-xs font-bold uppercase tracking-[0.2em] px-4 py-1.5 rounded-full bg-violet-100 dark:bg-violet-500/15 border border-violet-200 dark:border-violet-500/20 text-violet-700 dark:text-violet-300 inline-block">
-          Step {currentStep} of 5
+          Step {currentStep} of {steps.length}
         </span>
         <h1 className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white mt-4 tracking-tight">
           Career Diagnostic Assessment
@@ -384,12 +395,12 @@ export default function AssessmentPage() {
 
       {/* Progress Timeline Bar */}
       <div className="mb-12">
-        <div className="grid grid-cols-5 gap-2 sm:gap-4 relative">
+        <div className="grid grid-cols-6 gap-2 sm:gap-4 relative">
           {/* Connecting line */}
           <div className="hidden sm:block absolute top-6 left-[10%] right-[10%] h-[2px] bg-slate-200 dark:bg-white/[0.06]">
             <div
               className="h-full bg-gradient-to-r from-violet-600 to-cyan-500 transition-all duration-500"
-              style={{ width: `${Math.max(0, (currentStep - 1) / 4 * 100)}%` }}
+              style={{ width: `${Math.max(0, (currentStep - 1) / 5 * 100)}%` }}
             />
           </div>
 
@@ -409,7 +420,7 @@ export default function AssessmentPage() {
                       ? "bg-emerald-500 text-white shadow-md shadow-emerald-500/25"
                       : isCurrent
                       ? "bg-gradient-to-tr from-violet-600 to-blue-600 text-white shadow-md shadow-violet-500/30 ring-4 ring-violet-400/20 dark:ring-violet-500/20"
-                      : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/[0.08] text-slate-400"
+                      : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/[0.08] text-slate-500"
                   }`}
                 >
                   {isDone ? <Check className="w-5 h-5" /> : <Icon className="w-5 h-5" />}
@@ -420,7 +431,7 @@ export default function AssessmentPage() {
                       ? "text-violet-600 dark:text-violet-400"
                       : isDone
                       ? "text-slate-900 dark:text-white"
-                      : "text-slate-400"
+                      : "text-slate-500"
                   }`}
                 >
                   {step.title}
@@ -587,7 +598,7 @@ export default function AssessmentPage() {
                           }}
                           className="rounded text-violet-600"
                         />
-                        <Heart className={`w-3.5 h-3.5 ${s.is_favorite ? "text-rose-500 fill-rose-500" : "text-slate-400"}`} />
+                        <Heart className={`w-3.5 h-3.5 ${s.is_favorite ? "text-rose-500 fill-rose-500" : "text-slate-500"}`} />
                         <span>Favorite</span>
                       </label>
 
@@ -602,7 +613,7 @@ export default function AssessmentPage() {
                           }}
                           className="rounded text-violet-600"
                         />
-                        <Award className={`w-3.5 h-3.5 ${s.is_strong ? "text-amber-500" : "text-slate-400"}`} />
+                        <Award className={`w-3.5 h-3.5 ${s.is_strong ? "text-amber-500" : "text-slate-500"}`} />
                         <span>Strong</span>
                       </label>
 
@@ -610,7 +621,7 @@ export default function AssessmentPage() {
                         <button
                           type="button"
                           onClick={() => handleRemoveSubject(idx)}
-                          className="text-slate-400 hover:text-rose-500 text-sm ml-1 transition-colors p-1"
+                          className="text-slate-500 hover:text-rose-500 text-sm ml-1 transition-colors p-1"
                           title="Remove subject"
                         >
                           <X className="w-3.5 h-3.5" />
@@ -647,11 +658,11 @@ export default function AssessmentPage() {
               <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 flex flex-wrap items-center gap-1.5">
                 <span>Tap on skills to cycle proficiency:</span>
                 <span className="text-blue-600 dark:text-blue-400 font-bold">Beginner</span>
-                <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
                 <span className="text-violet-600 dark:text-violet-400 font-bold">Intermediate</span>
-                <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
                 <span className="text-emerald-600 dark:text-emerald-400 font-bold">Advanced</span>
-                <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
                 <span>Deselect.</span>
               </p>
             </div>
@@ -679,7 +690,7 @@ export default function AssessmentPage() {
                 >
                   {cat}
                   {cat !== "All" && (
-                    <span className="ml-1.5 text-[10px] opacity-60">
+                    <span className="ml-1.5 text-xs opacity-60">
                       ({(SKILL_CATEGORIES[cat] || []).length})
                     </span>
                   )}
@@ -704,7 +715,7 @@ export default function AssessmentPage() {
                     }`}
                   >
                     <span className="font-bold text-xs sm:text-sm line-clamp-1">{skill}</span>
-                    <span className="text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
+                    <span className="text-xs font-black uppercase tracking-wider flex items-center gap-1">
                       {level ? (
                         <>
                           <span className="w-1.5 h-1.5 rounded-full bg-current" />
@@ -748,7 +759,7 @@ export default function AssessmentPage() {
                     }`}
                   >
                     <span>{interest}</span>
-                    <span>{selected ? <Check className="w-4 h-4" /> : <Plus className="w-3.5 h-3.5 text-slate-400" />}</span>
+                    <span>{selected ? <Check className="w-4 h-4" /> : <Plus className="w-3.5 h-3.5 text-slate-500" />}</span>
                   </button>
                 );
               })}
@@ -919,99 +930,97 @@ export default function AssessmentPage() {
               />
             </div>
 
-            {/* ─── 5-Stage Assessment Final Review & Academic Average Card ─── */}
-            <div className="p-6 rounded-3xl bg-gradient-to-br from-violet-50/80 via-indigo-50/50 to-cyan-50/50 dark:from-violet-950/20 dark:via-indigo-950/20 dark:to-cyan-950/20 border border-violet-200/80 dark:border-violet-500/20 space-y-5 animate-fade-in">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-violet-200/60 dark:border-white/[0.08]">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-violet-600 dark:text-violet-400" />
-                    <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                      5-Stage Assessment Final Review
-                    </h3>
-                  </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Verify your calculated academic average and assessment parameters before generation
-                  </p>
-                </div>
+          </div>
+        )}
 
-                {/* Prominent Academic Average Score Badge */}
-                <div className="flex items-center gap-3 self-start sm:self-auto px-4 py-2.5 rounded-2xl bg-white dark:bg-white/[0.06] border border-violet-300 dark:border-white/[0.1] shadow-sm">
-                  <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                      Overall Academic Avg
-                    </span>
-                    <span className="text-2xl font-black bg-gradient-to-r from-violet-600 to-cyan-500 bg-clip-text text-transparent">
-                      {academicAverage}%
-                    </span>
-                  </div>
-                  <div className="w-10 h-10 rounded-full bg-violet-600/10 dark:bg-violet-400/10 flex items-center justify-center font-bold text-violet-600 dark:text-violet-400 text-xs">
-                    {academicAverage >= 85 ? "Top" : academicAverage >= 70 ? "Good" : "Base"}
-                  </div>
-                </div>
-              </div>
-
-              {/* 4 Summary Metric Pills */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="p-3 rounded-2xl bg-white/70 dark:bg-white/[0.03] border border-slate-200/60 dark:border-white/[0.06]">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Stage 1: Academics</span>
-                  <div className="text-sm font-bold text-slate-800 dark:text-slate-200 mt-0.5">
-                    {subjects.length} Subjects Evaluated
-                  </div>
-                  <div className="text-[11px] text-slate-500 truncate mt-0.5">
-                    Avg Score: <strong>{academicAverage}%</strong>
-                  </div>
-                </div>
-
-                <div className="p-3 rounded-2xl bg-white/70 dark:bg-white/[0.03] border border-slate-200/60 dark:border-white/[0.06]">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Stage 2: Skills</span>
-                  <div className="text-sm font-bold text-slate-800 dark:text-slate-200 mt-0.5">
-                    {Object.keys(selectedSkills).length} Verified Skills
-                  </div>
-                  <div className="text-[11px] text-slate-500 truncate mt-0.5">
-                    {Object.values(selectedSkills).filter(l => l === "intermediate" || l === "advanced").length} Proficient
-                  </div>
-                </div>
-
-                <div className="p-3 rounded-2xl bg-white/70 dark:bg-white/[0.03] border border-slate-200/60 dark:border-white/[0.06]">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Stage 3: Interests</span>
-                  <div className="text-sm font-bold text-slate-800 dark:text-slate-200 mt-0.5">
-                    {selectedInterests.length} Domain Passions
-                  </div>
-                  <div className="text-[11px] text-slate-500 truncate mt-0.5">
-                    {selectedInterests.slice(0, 2).join(", ")}
-                  </div>
-                </div>
-
-                <div className="p-3 rounded-2xl bg-white/70 dark:bg-white/[0.03] border border-slate-200/60 dark:border-white/[0.06]">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Stage 4: Work Style</span>
-                  <div className="text-sm font-bold text-slate-800 dark:text-slate-200 mt-0.5 capitalize">
-                    {preferences.work_style} • {preferences.people_or_tech}
-                  </div>
-                  <div className="text-[11px] text-slate-500 truncate mt-0.5 capitalize">
-                    {preferences.creative_or_analytical} Focus
-                  </div>
-                </div>
-              </div>
-
-              {/* Subject Breakdown Chips */}
+        {/* ──────── STEP 6: REVIEW ──────── */}
+        {currentStep === 6 && (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div>
-                <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-2">
-                  Subject Breakdown & Scores:
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  {subjects.map((s, idx) => (
-                    <div
-                      key={idx}
-                      className="px-3 py-1.5 rounded-xl bg-white dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] text-xs font-semibold flex items-center gap-2"
-                    >
-                      <span className="text-slate-700 dark:text-slate-200">{s.subject || `Subject ${idx + 1}`}</span>
-                      <span className="font-bold text-violet-600 dark:text-violet-400">{s.percentage ?? "–"}%</span>
-                      {s.is_strong && <span className="text-[10px] text-amber-500 font-bold">★ Strong</span>}
-                      {s.is_favorite && <span className="text-[10px] text-rose-500 font-bold">♥ Fav</span>}
-                    </div>
-                  ))}
-                </div>
+                <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">Review your answers</h2>
+                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+                  Check everything looks right. You can jump back to any stage to change it.
+                </p>
               </div>
+              <div className="flex items-center gap-4 px-5 py-4 rounded-2xl bg-violet-600 text-white shadow-lg shadow-violet-600/25 self-start sm:self-auto">
+                <div>
+                  <span className="text-xs font-semibold uppercase tracking-wide text-violet-100 block">Academic average</span>
+                  <span className="font-heading text-3xl font-bold">{academicAverage}%</span>
+                </div>
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-white/20">
+                  {academicAverage >= 85 ? "Excellent" : academicAverage >= 70 ? "Good" : academicAverage >= 55 ? "Fair" : "Needs work"}
+                </span>
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {[
+                {
+                  step: 1,
+                  title: "Academics",
+                  main: `${scoredSubjects.length} subject${scoredSubjects.length === 1 ? "" : "s"} · ${academicAverage}% average`,
+                  sub: [educationLevel, stream].filter(Boolean).join(" · "),
+                },
+                {
+                  step: 2,
+                  title: "Skills",
+                  main: `${Object.keys(selectedSkills).length} skills`,
+                  sub: `${Object.values(selectedSkills).filter((l) => l === "intermediate" || l === "advanced").length} at intermediate or advanced level`,
+                },
+                {
+                  step: 3,
+                  title: "Interests",
+                  main: `${selectedInterests.length} interests`,
+                  sub: selectedInterests.slice(0, 3).join(", "),
+                },
+                {
+                  step: 4,
+                  title: "Work style",
+                  main: [preferences.people_or_tech, preferences.creative_or_analytical].filter(Boolean).join(" · "),
+                  sub: preferences.team_or_independent ? `Prefers ${preferences.team_or_independent} work` : "",
+                },
+                {
+                  step: 5,
+                  title: "Goals",
+                  main: goals.desired_field || "Goals set",
+                  sub: goals.long_term,
+                },
+              ].map((card) => (
+                <div key={card.step} className="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.08]">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                      Stage {card.step}: {card.title}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => goToStep(card.step)}
+                      className="text-xs font-semibold text-violet-700 dark:text-violet-300 hover:underline"
+                    >
+                      Edit
+                    </button>
+                  </div>
+                  <p className="mt-1.5 text-sm font-bold text-slate-900 dark:text-white capitalize">{card.main}</p>
+                  {card.sub && <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400 line-clamp-2">{card.sub}</p>}
+                </div>
+              ))}
+            </div>
+
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-2">Subject scores</h3>
+              <ul className="flex flex-wrap gap-2">
+                {scoredSubjects.map((s) => (
+                  <li
+                    key={s.subject}
+                    className="px-3 py-1.5 rounded-xl bg-white dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] text-sm flex items-center gap-2"
+                  >
+                    <span className="text-slate-700 dark:text-slate-200">{s.subject}</span>
+                    <span className="font-bold text-violet-700 dark:text-violet-300">{s.percentage}%</span>
+                    {s.is_strong && <span className="text-xs text-amber-600 dark:text-amber-400 font-semibold">Strong</span>}
+                    {s.is_favorite && <span className="text-xs text-rose-600 dark:text-rose-400 font-semibold">Favourite</span>}
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         )}
@@ -1030,13 +1039,13 @@ export default function AssessmentPage() {
             </button>
           ) : <div />}
 
-          {currentStep < 5 ? (
+          {currentStep < 6 ? (
             <button
               type="button"
               onClick={() => goToStep(currentStep + 1)}
               className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 text-white font-bold text-sm shadow-md hover:shadow-lg hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center gap-1.5 cursor-pointer"
             >
-              <span>Continue</span>
+              <span>{currentStep === 5 ? "Review answers" : "Continue"}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           ) : (

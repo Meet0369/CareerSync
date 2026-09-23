@@ -2,6 +2,12 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Fonts come from next/font in layout.tsx (--font-inter, --font-space-grotesk) */
+@theme inline {
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-heading: var(--font-space-grotesk), var(--font-inter), system-ui, sans-serif;
+}
+
 /* ─── Light Mode Defaults (:root) ─── */
 :root {
   --primary: 250 89% 62%;
@@ -24,7 +30,6 @@
   --aurora-1: rgba(167, 139, 250, 0.15);
   --aurora-2: rgba(56, 189, 248, 0.12);
 
-  --font-heading: 'Space Grotesk', var(--font-inter), system-ui, sans-serif;
   --font-body: var(--font-inter), system-ui, sans-serif;
 }
 
@@ -82,7 +87,8 @@ body {
 
 /* ─── Heading Font ─── */
 h1, h2, h3, h4 {
-  font-family: var(--font-heading);
+  font-family: var(--font-space-grotesk), var(--font-inter), system-ui, sans-serif;
+  letter-spacing: -0.015em;
 }
 
 /* ─── Keyframe Animations ─── */

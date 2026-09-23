@@ -5,6 +5,7 @@ import Link from "next/link";
 import { api } from "@/services/api";
 import type { Roadmap } from "@/types";
 import { useApiData } from "@/hooks/useApiData";
+import ResourceLink from "@/components/career/ResourceLink";
 import { LoadingState, ErrorState, EmptyState, InlineError } from "@/components/ui/PageState";
 import {
   Map,
@@ -12,9 +13,12 @@ import {
   Target,
   Zap,
   Circle,
-  ExternalLink,
-  BookOpen,
   Clock,
+  HeartHandshake,
+  UserRound,
+  CalendarDays,
+  Hammer,
+  Flag,
   ArrowRight,
   Compass,
 } from "lucide-react";
@@ -53,6 +57,22 @@ export default function RoadmapPage() {
       setUpdateError(err instanceof Error ? err.message : "Couldn't update that step. Please try again.");
     } finally {
       setUpdatingStepId(null);
+    }
+  };
+
+  const [regenerating, setRegenerating] = useState(false);
+  const handleRegenerate = async () => {
+    if (!activeRoadmap) return;
+    setRegenerating(true);
+    setUpdateError(null);
+    try {
+      const fresh = await api.roadmap.generate(activeRoadmap.career_id);
+      setData((prev) => (prev ?? []).map((r) => (r.career_id === fresh.career_id ? fresh : r)));
+      setActiveId(fresh.id);
+    } catch (err: unknown) {
+      setUpdateError(err instanceof Error ? err.message : "Couldn't update the roadmap. Please try again.");
+    } finally {
+      setRegenerating(false);
     }
   };
 
@@ -164,6 +184,30 @@ export default function RoadmapPage() {
         </div>
       </div>
 
+      {activeRoadmap?.summary && (
+        <div className="mb-8 p-5 sm:p-6 rounded-3xl bg-violet-50 dark:bg-violet-500/[0.07] border border-violet-200 dark:border-violet-500/20 flex gap-4">
+          <HeartHandshake className="w-6 h-6 text-violet-600 dark:text-violet-300 flex-shrink-0 mt-0.5" aria-hidden="true" />
+          <p className="text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed">{activeRoadmap.summary}</p>
+        </div>
+      )}
+
+      {activeRoadmap && !activeRoadmap.steps.some((s) => s.details) && (
+        <div className="mb-8 p-5 rounded-3xl bg-amber-50 dark:bg-amber-500/[0.07] border border-amber-200 dark:border-amber-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <p className="text-sm text-slate-800 dark:text-slate-200">
+            <strong>A more detailed version of this roadmap is available:</strong> weekly plans, milestone projects,
+            checkpoints and hand-picked courses. Regenerating resets this roadmap&apos;s progress.
+          </p>
+          <button
+            type="button"
+            disabled={regenerating}
+            onClick={handleRegenerate}
+            className="px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-60 text-white text-sm font-bold whitespace-nowrap"
+          >
+            {regenerating ? "Updating..." : "Get the detailed roadmap"}
+          </button>
+        </div>
+      )}
+
       {/* Filter Tabs & Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
         <div>
@@ -206,7 +250,7 @@ export default function RoadmapPage() {
             No milestones matching &quot;{filterStatus}&quot;.
           </div>
         ) : (
-          displayedSteps.map((step, idx) => {
+          displayedSteps.map((step) => {
             const isCompleted = step.status === "completed";
             const isInProgress = step.status === "in_progress";
             const isUpdating = updatingStepId === step.id;
@@ -223,7 +267,7 @@ export default function RoadmapPage() {
                       : "bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-500 group-hover:border-slate-400 dark:group-hover:border-slate-500"
                   }`}
                 >
-                  {isCompleted ? <Check className="w-4 h-4" /> : idx + 1}
+                  {isCompleted ? <Check className="w-4 h-4" /> : step.step_number}
                 </div>
 
                 {/* Step Card */}
@@ -238,17 +282,17 @@ export default function RoadmapPage() {
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-violet-700 dark:text-violet-400 px-2.5 py-0.5 rounded-full bg-violet-100 dark:bg-violet-500/10 border border-violet-200 dark:border-violet-500/20">
+                      <span className="text-xs font-bold uppercase tracking-wider text-violet-700 dark:text-violet-400 px-2.5 py-0.5 rounded-full bg-violet-100 dark:bg-violet-500/10 border border-violet-200 dark:border-violet-500/20">
                         Milestone {step.step_number}
                       </span>
                       {step.estimated_duration && (
-                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.04] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/[0.05] flex items-center gap-1">
-                          <Clock className="w-3 h-3 text-slate-400" />
+                        <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.04] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/[0.05] flex items-center gap-1">
+                          <Clock className="w-3 h-3 text-slate-500" />
                           <span>{step.estimated_duration}</span>
                         </span>
                       )}
                       {step.skill && (
-                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-cyan-50 dark:bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-500/20 flex items-center gap-1">
+                        <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-cyan-50 dark:bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-500/20 flex items-center gap-1">
                           <Target className="w-3 h-3 text-cyan-500" />
                           <span>{step.skill}</span>
                         </span>
@@ -300,41 +344,72 @@ export default function RoadmapPage() {
                     {step.title}
                   </h3>
 
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">
+                  <p className="text-sm text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
                     {step.description}
                   </p>
 
-                  {/* Learning Resources */}
+                  {step.details?.personal_note && (
+                    <p className="mt-4 p-3.5 rounded-2xl bg-violet-50 dark:bg-violet-500/10 border border-violet-200 dark:border-violet-500/20 text-sm text-violet-900 dark:text-violet-100 flex gap-2.5">
+                      <UserRound className="w-4 h-4 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>{step.details.personal_note}</span>
+                    </p>
+                  )}
+
+                  {(step.details?.weekly_plan?.length || step.details?.milestone_project || step.details?.checkpoint) && (
+                    <div className="mt-4 grid gap-4 md:grid-cols-2">
+                      {step.details?.weekly_plan && step.details.weekly_plan.length > 0 && (
+                        <div>
+                          <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-2 flex items-center gap-1.5">
+                            <CalendarDays className="w-3.5 h-3.5" aria-hidden="true" /> Weekly plan
+                          </h4>
+                          <ul className="space-y-1.5">
+                            {step.details.weekly_plan.map((item) => (
+                              <li key={item} className="text-sm text-slate-700 dark:text-slate-300 flex gap-2">
+                                <span className="w-1.5 h-1.5 rounded-full bg-violet-500 mt-2 flex-shrink-0" aria-hidden="true" />
+                                <span>{item}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      <div className="space-y-3">
+                        {step.details?.milestone_project && (
+                          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.06]">
+                            <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                              <Hammer className="w-3.5 h-3.5" aria-hidden="true" /> Milestone project
+                            </h4>
+                            <p className="mt-1 text-sm text-slate-800 dark:text-slate-200">{step.details.milestone_project}</p>
+                          </div>
+                        )}
+                        {step.details?.checkpoint && (
+                          <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-500/[0.07] border border-emerald-200 dark:border-emerald-500/20">
+                            <h4 className="text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
+                              <Flag className="w-3.5 h-3.5" aria-hidden="true" /> Ready to move on?
+                            </h4>
+                            <p className="mt-1 text-sm text-slate-800 dark:text-slate-200">{step.details.checkpoint}</p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {step.details?.coach_tip && (
+                    <p className="mt-4 text-sm italic text-slate-600 dark:text-slate-400 border-l-2 border-violet-400 pl-3">
+                      Mentor tip: {step.details.coach_tip}
+                    </p>
+                  )}
+
                   {step.resources && step.resources.length > 0 && (
-                    <div className="mt-4 pt-4 border-t border-slate-200/80 dark:border-white/[0.06]">
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400 block mb-2">
-                        Recommended Resources:
-                      </span>
-                      <div className="flex flex-wrap gap-2">
-                        {step.resources.map((res, rIdx) => {
-                          const title = typeof res === "string" ? res : res.title || "Resource";
-                          const url = typeof res === "object" ? res.url : null;
-                          return url ? (
-                            <a
-                              key={rIdx}
-                              href={url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-xs font-semibold px-3 py-1 rounded-xl bg-violet-50 dark:bg-violet-500/10 hover:bg-violet-100 dark:hover:bg-violet-500/20 text-violet-700 dark:text-cyan-300 border border-violet-200 dark:border-violet-500/20 transition-all flex items-center gap-1.5"
-                            >
-                              <ExternalLink className="w-3.5 h-3.5" />
-                              <span>{title}</span>
-                            </a>
-                          ) : (
-                            <span
-                              key={rIdx}
-                              className="text-xs font-semibold px-3 py-1 rounded-xl bg-slate-100 dark:bg-white/[0.03] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/[0.06] flex items-center gap-1.5"
-                            >
-                              <BookOpen className="w-3.5 h-3.5 text-slate-500" />
-                              <span>{title}</span>
-                            </span>
-                          );
-                        })}
+                    <div className="mt-5 pt-4 border-t border-slate-200/80 dark:border-white/[0.06]">
+                      <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-2.5">
+                        Learn with
+                      </h4>
+                      <div className="grid gap-2.5 sm:grid-cols-2">
+                        {step.resources
+                          .filter((res) => typeof res === "object" && res.url)
+                          .map((res) => (
+                            <ResourceLink key={res.url} resource={res} />
+                          ))}
                       </div>
                     </div>
                   )}
@@ -348,7 +423,7 @@ export default function RoadmapPage() {
       {/* Bottom Career Navigator Banner */}
       <div className="mt-14 p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-blue-700 via-violet-700 to-slate-900 text-white flex flex-col sm:flex-row items-center justify-between gap-6 shadow-xl relative overflow-hidden">
         <div>
-          <span className="text-[11px] font-bold uppercase tracking-wider text-cyan-300 block mb-1">
+          <span className="text-xs font-bold uppercase tracking-wider text-cyan-300 block mb-1">
             Personalized Career Navigation
           </span>
           <h3 className="text-xl font-extrabold text-white">Need advice or practice project recommendations?</h3>

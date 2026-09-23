@@ -34,7 +34,7 @@ export default function AuthShowcase({ title, subtitle }: { title: ReactNode; su
               </div>
               <div>
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                  <span className="text-slate-400 dark:text-slate-500 mr-1.5">{idx + 1}.</span>
+                  <span className="text-slate-500 dark:text-slate-400 mr-1.5">{idx + 1}.</span>
                   {step.title}
                 </h2>
                 <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">{step.desc}</p>

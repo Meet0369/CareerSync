@@ -80,6 +80,43 @@ export interface AssessmentSubmit {
 }
 
 /* ─── Career ─── */
+export interface LearningResource {
+  title: string;
+  url: string;
+  type: string;
+  provider?: string;
+  cost?: "free" | "free to audit" | "paid" | string;
+}
+
+export interface CuratedRoadmapStep {
+  title: string;
+  description: string;
+  duration?: string;
+  skill?: string;
+  weekly_plan?: string[];
+  milestone_project?: string;
+  checkpoint?: string;
+  coach_tip?: string;
+  resources?: LearningResource[];
+}
+
+export interface FutureOutlook {
+  summary: string;
+  demand_trend: string;
+  horizons: { period: string; outlook: string }[];
+  ai_impact?: string;
+  automation_exposure?: "low" | "medium" | "high";
+  automation_note?: string;
+  future_proof_skills?: string[];
+  sources?: { title: string; url: string }[];
+}
+
+export interface CareerStage {
+  stage: string;
+  title: string;
+  focus: string;
+}
+
 export interface Career {
   id: string;
   name: string;
@@ -90,11 +127,13 @@ export interface Career {
   average_salary_range?: string;
   responsibilities?: string[];
   related_careers?: string[];
-  learning_resources?: { title: string; url: string; type: string; provider?: string }[];
+  learning_resources?: LearningResource[];
   projects?: { title: string; difficulty: string; description: string }[];
-  roadmap_template?: { title: string; description: string; duration?: string; skill?: string }[];
+  roadmap_template?: CuratedRoadmapStep[];
   interests_match?: string[];
   work_style?: string;
+  future_outlook?: FutureOutlook | null;
+  career_progression?: CareerStage[] | null;
 }
 
 export interface CareerMatch {
@@ -141,7 +180,14 @@ export interface RoadmapStep {
   skill?: string;
   estimated_duration?: string;
   status: "not_started" | "in_progress" | "completed";
-  resources?: { title: string; url: string; type: string }[];
+  resources?: LearningResource[];
+  details?: {
+    weekly_plan?: string[];
+    milestone_project?: string;
+    checkpoint?: string;
+    coach_tip?: string;
+    personal_note?: string;
+  } | null;
 }
 
 export interface Roadmap {
@@ -150,6 +196,7 @@ export interface Roadmap {
   career_name?: string;
   title: string;
   duration?: string;
+  summary?: string | null;
   steps: RoadmapStep[];
   progress_percentage: number;
   created_at?: string;

@@ -152,6 +152,8 @@ class Career(Base):
     roadmap_template = Column(JSON)
     interests_match = Column(JSON)  # which interests align
     work_style = Column(String(50))  # remote / office / hybrid / flexible
+    future_outlook = Column(JSON)  # horizons, AI impact, sources (career_extras.py)
+    career_progression = Column(JSON)  # list of {stage, title, focus}
 
     career_matches = relationship("CareerMatch", back_populates="career")
 
@@ -213,6 +215,7 @@ class Roadmap(Base):
     career_id = Column(String, ForeignKey("careers.id"), nullable=False)
     title = Column(String(255), nullable=False)
     duration = Column(String(50))
+    summary = Column(Text)  # personal note built from the student's skill gaps
     created_at = Column(DateTime, default=utcnow)
 
     user = relationship("User", back_populates="roadmaps")
@@ -232,6 +235,7 @@ class RoadmapStep(Base):
     estimated_duration = Column(String(50))
     status = Column(String(20), default="not_started")  # not_started / in_progress / completed
     resources = Column(JSON)
+    details = Column(JSON)  # weekly_plan, milestone_project, checkpoint, coach_tip, personal_note
 
     roadmap = relationship("Roadmap", back_populates="steps")
 
