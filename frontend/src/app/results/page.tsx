@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api } from "@/services/api";
 import type { CareerMatch } from "@/types";
+import { useApiData } from "@/hooks/useApiData";
+import { LoadingState, ErrorState, EmptyState, InlineError } from "@/components/ui/PageState";
 import {
   Target,
   Check,
@@ -16,99 +18,76 @@ import {
   Lightbulb,
   ArrowRight,
   Sparkles,
+  Filter,
 } from "lucide-react";
+import MarketDemandAccordion from "@/components/career/MarketDemandAccordion";
+
+const DOMAIN_TABS = [
+  { id: "all", label: "All Recommended" },
+  { id: "AI & Data Science", label: "AI & Data Science" },
+  { id: "Cloud & DevOps Architecture", label: "Cloud & DevOps" },
+  { id: "Full-Stack & Systems Engineering", label: "Full-Stack Engineering" },
+  { id: "Cybersecurity & Defense", label: "Cybersecurity" },
+  { id: "Product & UI/UX Design", label: "Product & Design" },
+  { id: "Data & Business Analytics", label: "Business Analytics" },
+];
 
 export default function ResultsPage() {
   const router = useRouter();
-  const [matches, setMatches] = useState<CareerMatch[]>([]);
-  const [selectedMatch, setSelectedMatch] = useState<CareerMatch | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { data, loading, error, reload } = useApiData(api.career.getRecommendations, "Failed to load your matches.");
+  const matches = data ?? [];
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [generatingRoadmap, setGeneratingRoadmap] = useState<string | null>(null);
+  const [roadmapError, setRoadmapError] = useState<string | null>(null);
   const [showFormulaModal, setShowFormulaModal] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    loadRecommendations();
-  }, []);
-
-  const loadRecommendations = async () => {
-    setLoading(true);
-    try {
-      const data = await api.career.getRecommendations();
-      setMatches(data);
-      if (data.length > 0) {
-        setSelectedMatch(data[0]);
-      }
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load matches.");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [activeDomainTab, setActiveDomainTab] = useState("all");
 
   const handleGenerateRoadmap = async (careerId: string) => {
     setGeneratingRoadmap(careerId);
+    setRoadmapError(null);
     try {
       await api.roadmap.generate(careerId);
       router.push("/roadmap");
     } catch (err: unknown) {
-      console.error(err);
+      setRoadmapError(err instanceof Error ? err.message : "Couldn't generate the roadmap. Please try again.");
       setGeneratingRoadmap(null);
     }
   };
 
+  const filteredMatches =
+    activeDomainTab === "all"
+      ? matches
+      : matches.filter((m) => m.career_category === activeDomainTab);
+
+  // Keep the selection inside the current filter, defaulting to the top match
+  const selectedMatch: CareerMatch | null =
+    filteredMatches.find((m) => m.career_id === selectedId) ?? filteredMatches[0] ?? null;
+
   if (loading) {
+    return <LoadingState title="Loading your recommendations" />;
+  }
+
+  if (error) {
+    return <ErrorState title="Couldn't load your recommendations" message={error} onRetry={reload} />;
+  }
+
+  if (matches.length === 0) {
     return (
-      <div className="min-h-screen pt-32 pb-20 px-4 text-center">
-        <div className="max-w-md mx-auto p-8 rounded-3xl bg-white/80 dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.08] shadow-xl animate-scale-in">
-          <div className="w-12 h-12 border-4 border-violet-500/20 border-t-violet-600 rounded-full animate-spin mx-auto mb-4" />
-          <h2 className="text-xl font-black text-slate-900 dark:text-white">Calculating Recommendations</h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-2">
-            Multi-factor competency scoring engine analyzing your profile and role alignment...
-          </p>
-        </div>
-      </div>
+      <EmptyState
+        icon={<Target className="w-6 h-6" aria-hidden="true" />}
+        title="No recommendations yet"
+        message="Complete the career assessment and we'll rank every career path against your skills, interests, academics and goals."
+        actionHref="/assessment"
+        actionLabel="Take the assessment"
+      />
     );
   }
 
-  if (error || matches.length === 0) {
-    return (
-      <div className="min-h-screen pt-32 pb-20 px-4 text-center">
-        <div className="max-w-md mx-auto p-8 rounded-3xl bg-white/80 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.08] shadow-xl animate-scale-in">
-          <div className="w-16 h-16 rounded-2xl bg-violet-100 dark:bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center mx-auto mb-4 border border-violet-200 dark:border-violet-500/20">
-            <Target className="w-8 h-8" />
-          </div>
-          <h2 className="text-xl font-black text-slate-900 dark:text-white mb-2">No Recommendations Yet</h2>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mb-6 leading-relaxed">
-            Please complete your career assessment so our multi-factor competency engine can calculate your tailored role matches.
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-            <Link
-              href="/assessment"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white font-bold text-sm shadow-md"
-            >
-              <span>Take Assessment</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-            <Link
-              href="/careers"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] text-slate-800 dark:text-white font-bold text-sm hover:bg-slate-200 dark:hover:bg-white/[0.08] transition-all"
-            >
-              <span>Explore Roles</span>
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  const scoreRadius = 38;
-  const scoreCircumference = 2 * Math.PI * scoreRadius;
 
   return (
-    <div className="min-h-screen pt-24 pb-20 px-4 sm:px-6 max-w-7xl mx-auto transition-colors duration-300">
+    <div className="min-h-screen pt-8 pb-20 px-4 sm:px-6 max-w-7xl mx-auto transition-colors duration-300">
       {/* Header Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 animate-fade-in-up">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 animate-fade-in-up">
         <div>
           <div className="flex items-center gap-3">
             <span className="text-xs font-bold uppercase tracking-[0.15em] px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
@@ -128,7 +107,7 @@ export default function ResultsPage() {
             <span className="gradient-text">Matches</span>
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            Ranked by multi-factor compatibility scores with transparent competency rationale.
+            Category-driven recommendations aligned with your interests and domain expertise.
           </p>
         </div>
 
@@ -149,25 +128,50 @@ export default function ResultsPage() {
         </div>
       </div>
 
+      {/* Domain Category Filter Tabs */}
+      <div className="flex flex-wrap gap-2 mb-6">
+        <div className="flex items-center gap-1.5 mr-2 text-slate-400">
+          <Filter className="w-3.5 h-3.5" />
+          <span className="text-[10px] font-bold uppercase tracking-wider">Domain:</span>
+        </div>
+        {DOMAIN_TABS.map((tab) => {
+          const count = tab.id === "all" ? matches.length : matches.filter((m) => m.career_category === tab.id).length;
+          if (count === 0 && tab.id !== "all") return null;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveDomainTab(tab.id)}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer border ${
+                activeDomainTab === tab.id
+                  ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white border-transparent shadow-md shadow-violet-500/20"
+                  : "bg-white dark:bg-white/[0.03] border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:border-violet-300 dark:hover:border-white/[0.15]"
+              }`}
+            >
+              {tab.label}
+              <span className="ml-1.5 text-[10px] opacity-70">({count})</span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* Main Grid: Left side Match Cards list, Right side Active Match Detail */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left column: Match cards (5 cols) */}
         <div className="lg:col-span-5 space-y-4">
           <h2 className="text-xs font-black uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400 px-1">
-            Top Matches ({matches.length})
+            {activeDomainTab === "all" ? "Top Matches" : activeDomainTab} ({filteredMatches.length})
           </h2>
 
           <div className="space-y-3">
-            {matches.map((match, idx) => {
+            {filteredMatches.map((match, idx) => {
               const isSelected = selectedMatch?.career_id === match.career_id;
               const isTop = idx === 0;
               const pct = Math.min(100, Math.max(10, match.match_percentage));
-              const dashoffset = scoreCircumference - (pct / 100) * scoreCircumference;
 
               return (
                 <div
                   key={match.id}
-                  onClick={() => setSelectedMatch(match)}
+                  onClick={() => setSelectedId(match.career_id)}
                   className={`cursor-pointer p-5 rounded-3xl border transition-all duration-300 ${
                     isSelected
                       ? "bg-white dark:bg-white/[0.05] border-violet-500/40 ring-1 ring-violet-500/20 shadow-md"
@@ -188,6 +192,14 @@ export default function ResultsPage() {
                       <p className="text-xs text-slate-500 dark:text-slate-400 capitalize mt-0.5">
                         {match.career_category}
                       </p>
+
+                      {/* Interest Alignment Badge */}
+                      {match.interest_alignment_reason && (
+                        <div className="mt-2 px-2.5 py-1 rounded-lg bg-cyan-50 dark:bg-cyan-500/10 border border-cyan-200 dark:border-cyan-500/20 text-[10px] font-semibold text-cyan-700 dark:text-cyan-300 flex items-center gap-1.5 w-fit">
+                          <Sparkles className="w-3 h-3" />
+                          <span className="line-clamp-1">{match.interest_alignment_reason}</span>
+                        </div>
+                      )}
                     </div>
 
                     {/* Mini Score Ring */}
@@ -220,12 +232,18 @@ export default function ResultsPage() {
                 </div>
               );
             })}
+
+            {filteredMatches.length === 0 && (
+              <div className="text-center py-10 text-sm text-slate-400">
+                No recommendations found in this category. Try &quot;All Recommended&quot;.
+              </div>
+            )}
           </div>
         </div>
 
         {/* Right column: Selected Match Detail Card (7 cols) */}
         {selectedMatch && (
-          <div className="lg:col-span-7">
+          <div className="lg:col-span-7 space-y-6">
             <div className="p-6 sm:p-8 rounded-3xl bg-white/90 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.08] shadow-sm space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200/80 dark:border-white/[0.06]">
                 <div>
@@ -235,6 +253,14 @@ export default function ResultsPage() {
                   <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-2">
                     {selectedMatch.career_name}
                   </h2>
+
+                  {/* Interest Alignment Reason Badge */}
+                  {selectedMatch.interest_alignment_reason && (
+                    <div className="mt-2 px-3 py-1.5 rounded-xl bg-cyan-50 dark:bg-cyan-500/10 border border-cyan-200 dark:border-cyan-500/20 text-xs font-semibold text-cyan-700 dark:text-cyan-300 flex items-center gap-2 w-fit">
+                      <Sparkles className="w-4 h-4 flex-shrink-0" />
+                      <span>{selectedMatch.interest_alignment_reason}</span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Main Large Score Ring */}
@@ -325,13 +351,16 @@ export default function ResultsPage() {
                 </div>
               </div>
 
+              {roadmapError && <InlineError message={roadmapError} onDismiss={() => setRoadmapError(null)} />}
+
               {/* Action Buttons */}
-              <div className="flex flex-col sm:flex-row items-center gap-3 pt-4 border-t border-slate-200/80 dark:border-white/[0.06]">
+              {/* Primary action on its own row, secondary links split the row below, so nothing overlaps */}
+              <div className="grid grid-cols-2 gap-3 pt-4 border-t border-slate-200/80 dark:border-white/[0.06]">
                 <button
                   type="button"
                   disabled={generatingRoadmap === selectedMatch.career_id}
                   onClick={() => handleGenerateRoadmap(selectedMatch.career_id)}
-                  className="w-full sm:w-auto flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white font-bold text-xs sm:text-sm shadow-md transition-all text-center flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+                  className="col-span-2 w-full py-3 px-4 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white font-bold text-xs sm:text-sm shadow-md transition-all text-center flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
                 >
                   {generatingRoadmap === selectedMatch.career_id ? (
                     <>
@@ -348,19 +377,22 @@ export default function ResultsPage() {
 
                 <Link
                   href={`/skill-gap?career_id=${selectedMatch.career_id}`}
-                  className="w-full sm:w-auto py-3 px-4 rounded-xl bg-slate-100 dark:bg-white/[0.06] border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-semibold text-xs sm:text-sm transition-all text-center"
+                  className="col-span-2 sm:col-span-1 w-full py-3 px-4 rounded-xl bg-slate-100 dark:bg-white/[0.06] border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-semibold text-xs sm:text-sm transition-colors text-center whitespace-nowrap"
                 >
                   View Skill Gaps
                 </Link>
 
                 <Link
                   href={`/careers/${selectedMatch.career_id}`}
-                  className="w-full sm:w-auto py-3 px-4 rounded-xl bg-slate-100 dark:bg-white/[0.06] border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-semibold text-xs sm:text-sm transition-all text-center"
+                  className="col-span-2 sm:col-span-1 w-full py-3 px-4 rounded-xl bg-slate-100 dark:bg-white/[0.06] border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-semibold text-xs sm:text-sm transition-colors text-center whitespace-nowrap"
                 >
                   Career Details
                 </Link>
               </div>
             </div>
+
+            {/* Market Demand Accordion — Below the career detail card */}
+            <MarketDemandAccordion />
           </div>
         )}
       </div>
@@ -382,13 +414,13 @@ export default function ResultsPage() {
             </div>
 
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-              CareerSync computes indicative compatibility scores using an objective multi-factor competency framework:
+              CareerSync computes compatibility scores using an objective multi-factor competency framework with category-driven interest alignment:
             </p>
 
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/[0.06] font-mono text-xs text-slate-800 dark:text-slate-200 space-y-2">
               <div className="font-black text-violet-600 dark:text-cyan-400">Career Match Score =</div>
               <div className="pl-4 text-slate-600 dark:text-slate-400">Skill Match × 40%</div>
-              <div className="pl-4 text-slate-600 dark:text-slate-400">+ Interest Match × 25%</div>
+              <div className="pl-4 text-slate-600 dark:text-slate-400">+ Interest Match × 25% <span className="text-cyan-500 font-bold">(category-weighted)</span></div>
               <div className="pl-4 text-slate-600 dark:text-slate-400">+ Academic Match × 15%</div>
               <div className="pl-4 text-slate-600 dark:text-slate-400">+ Work Preference Match × 10%</div>
               <div className="pl-4 text-slate-600 dark:text-slate-400">+ Goal Alignment × 10%</div>
@@ -399,7 +431,7 @@ export default function ResultsPage() {
                 • <strong className="text-slate-900 dark:text-slate-200">Skill Match (40%):</strong> Evaluates overlapping competencies and verified levels (Beginner = 33%, Intermediate = 66%, Advanced = 100%).
               </p>
               <p>
-                • <strong className="text-slate-900 dark:text-slate-200">Interest Match (25%):</strong> Compares student passions against career discipline requirements.
+                • <strong className="text-slate-900 dark:text-slate-200">Interest Match (25%):</strong> Category-driven scoring — domain-specific interests receive 2× weighting to ensure recommendations match your actual passions.
               </p>
               <p>
                 • <strong className="text-slate-900 dark:text-slate-200">Academic Match (15%):</strong> Measures relevant subject scores and education level suitability.

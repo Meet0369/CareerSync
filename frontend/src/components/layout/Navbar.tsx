@@ -25,19 +25,17 @@ export default function Navbar() {
 
   const authLinks = [
     { href: "/dashboard", label: "Dashboard" },
-    { href: "/assessment", label: "Assessment" },
-    { href: "/results", label: "Results" },
-    { href: "/skill-gap", label: "Skill Gap" },
+    { href: "/results", label: "My Matches" },
+    { href: "/skill-gap", label: "Skill Gaps" },
     { href: "/roadmap", label: "Roadmap" },
-    { href: "/mentor", label: "Navigator" },
-    { href: "/careers", label: "Explorer" },
-    { href: "/progress", label: "Progress" },
+    { href: "/mentor", label: "AI Mentor" },
+    { href: "/careers", label: "Careers" },
   ];
 
   const links = user ? authLinks : publicLinks;
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-white/85 dark:bg-[#0a0c14]/85 backdrop-blur-2xl border-b border-slate-200/80 dark:border-white/[0.08] transition-colors duration-300">
+    <nav aria-label="Main" className="fixed top-0 left-0 right-0 z-50 bg-white/85 dark:bg-[#0a0c14]/85 backdrop-blur-2xl border-b border-slate-200/80 dark:border-white/[0.08] transition-colors duration-300">
       {/* Subtle top glow line */}
       <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-violet-500/40 to-transparent" />
 
@@ -52,9 +50,10 @@ export default function Navbar() {
               const isActive = pathname === link.href;
               return (
                 <Link
-                  key={link.href + link.label}
+                  key={link.href}
                   href={link.href}
-                  className={`relative px-3.5 py-2 rounded-xl text-xs font-semibold transition-all duration-200 ${
+                  aria-current={isActive ? "page" : undefined}
+                  className={`relative px-3.5 py-2 rounded-xl text-sm font-semibold transition-all duration-200 ${
                     isActive
                       ? "text-violet-600 dark:text-white font-bold bg-violet-50/80 dark:bg-white/[0.06]"
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-white/[0.04]"
@@ -79,9 +78,9 @@ export default function Navbar() {
               title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
             >
               {theme === "dark" ? (
-                <Sun className="w-4 h-4 text-amber-400 animate-spin-slow" />
+                <Sun className="w-4 h-4 text-amber-400" aria-hidden="true" />
               ) : (
-                <Moon className="w-4 h-4 text-violet-600" />
+                <Moon className="w-4 h-4 text-violet-600" aria-hidden="true" />
               )}
             </button>
 
@@ -102,7 +101,8 @@ export default function Navbar() {
                 <Link
                   href="/settings"
                   className="p-2 rounded-xl text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-all hidden sm:flex items-center justify-center"
-                  title="Platform Settings"
+                  title="Settings"
+                  aria-label="Settings"
                 >
                   <Settings className="w-4 h-4" />
                 </Link>
@@ -136,9 +136,12 @@ export default function Navbar() {
             {/* Mobile Hamburger Toggle */}
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
+              aria-label={mobileOpen ? "Close menu" : "Open menu"}
+              aria-expanded={mobileOpen}
+              aria-controls="mobile-nav"
               className="lg:hidden p-2 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-all cursor-pointer"
             >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 {mobileOpen ? (
                   <path d="M18 6L6 18M6 6l12 12" />
                 ) : (
@@ -151,11 +154,12 @@ export default function Navbar() {
 
         {/* Mobile Dropdown Menu */}
         {mobileOpen && (
-          <div className="lg:hidden pb-4 border-t border-slate-200/80 dark:border-white/[0.06] mt-2 pt-3 space-y-1 animate-fade-in">
+          <div id="mobile-nav" className="lg:hidden pb-4 border-t border-slate-200/80 dark:border-white/[0.06] mt-2 pt-3 space-y-1 animate-fade-in">
             {links.map((link) => (
               <Link
-                key={link.href + link.label}
+                key={link.href}
                 href={link.href}
+                aria-current={pathname === link.href ? "page" : undefined}
                 onClick={() => setMobileOpen(false)}
                 className={`block px-3.5 py-2 rounded-xl text-sm font-semibold transition-all ${
                   pathname === link.href

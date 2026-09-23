@@ -320,6 +320,28 @@ input:focus, select:focus, textarea:focus {
   border-color: rgba(124, 58, 237, 0.5) !important;
 }
 
+/* Keyboard focus ring for everything else (mouse clicks don't show it) */
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+[role="radio"]:focus-visible,
+summary:focus-visible {
+  outline: 2px solid rgb(124, 58, 237);
+  outline-offset: 2px;
+}
+
+/* ─── Reduced motion: stop decorative animation for users who ask ─── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* ─── Hide scrollbar for horizontal scroll areas ─── */
 .scrollbar-none::-webkit-scrollbar {
   display: none;

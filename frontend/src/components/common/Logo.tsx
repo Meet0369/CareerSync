@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 
 interface LogoProps {
@@ -40,32 +41,39 @@ export default function Logo({
     ? "/logo-stacked-dark.png"
     : "/logo-horizontal-dark.png";
 
+  // Intrinsic sizes of the source files (keeps aspect ratio; CSS sets the rendered height)
+  const [width, height] = isIconOnly ? [731, 739] : isStacked ? [636, 570] : [1243, 320];
+
   const content = (
     <div
       className={`inline-flex items-center select-none transition-transform duration-200 hover:scale-[1.02] active:scale-[0.98] ${sizeClasses} ${className}`}
     >
       {/* Light Mode Asset */}
-      <img
+      <Image
         src={lightSrc}
         alt="CareerSync"
+        width={width}
+        height={height}
+        sizes="240px"
+        priority
         className="dark:hidden h-full w-auto max-w-full object-contain block drop-shadow-sm"
-        loading="eager"
-        decoding="sync"
       />
       {/* Dark Mode Asset */}
-      <img
+      <Image
         src={darkSrc}
         alt="CareerSync"
+        width={width}
+        height={height}
+        sizes="240px"
+        priority
         className="hidden dark:block h-full w-auto max-w-full object-contain drop-shadow-[0_2px_12px_rgba(56,189,248,0.25)]"
-        loading="eager"
-        decoding="sync"
       />
     </div>
   );
 
   if (href) {
     return (
-      <Link href={href} aria-label="CareerSync Home" className="focus:outline-none flex items-center">
+      <Link href={href} aria-label="CareerSync home" className="flex items-center">
         {content}
       </Link>
     );

@@ -1,21 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/services/api";
-import type { DashboardData } from "@/types";
-import { Flag, Check, ArrowLeft, ArrowRight, TrendingUp, Sparkles } from "lucide-react";
+import { useApiData } from "@/hooks/useApiData";
+import { Spinner, ErrorState } from "@/components/ui/PageState";
+import { Flag, Check, ArrowLeft, ArrowRight } from "lucide-react";
 
 export default function ProgressPage() {
-  const [dashboard, setDashboard] = useState<DashboardData | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    api.dashboard.get()
-      .then(setDashboard)
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
+  const { data: dashboard, loading, error, reload } = useApiData(api.dashboard.get, "Failed to load your progress.");
 
   const readiness = Math.round(dashboard?.career_readiness || 0);
   const hasAssessment = Boolean(dashboard?.assessment_completed || (dashboard?.top_matches && dashboard.top_matches.length > 0));
@@ -25,9 +17,9 @@ export default function ProgressPage() {
 
   const milestones = [
     {
-      title: "Account & Profile Setup",
-      done: true,
-      desc: "Created student credentials & academic profile data",
+      title: "Create Your Account",
+      done: true, // this page is only reachable when signed in
+      desc: "Signed up and ready to build your career profile",
       category: "Foundation",
     },
     {
@@ -59,37 +51,39 @@ export default function ProgressPage() {
   const completedMilestoneCount = milestones.filter((m) => m.done).length;
 
   return (
-    <div className="min-h-screen pt-28 pb-24 px-4 sm:px-6 max-w-5xl mx-auto space-y-10 relative">
+    <div className="min-h-screen pt-12 pb-24 px-4 sm:px-6 max-w-5xl mx-auto space-y-10 relative">
       {/* Background Orbs */}
-      <div className="absolute top-20 left-1/4 w-96 h-96 bg-purple-600/10 rounded-full blur-3xl pointer-events-none -z-10 animate-blob" />
+      <div className="absolute top-20 left-1/4 w-96 h-96 bg-violet-600/10 rounded-full blur-3xl pointer-events-none -z-10 animate-blob" />
       <div className="absolute top-60 right-10 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none -z-10 animate-blob" style={{ animationDelay: "3s" }} />
 
       {/* Header */}
       <div className="text-center max-w-2xl mx-auto space-y-3">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-600 dark:text-purple-300 text-xs font-semibold">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/10 border border-violet-500/20 text-violet-600 dark:text-violet-300 text-xs font-semibold">
           <span className="w-2 h-2 rounded-full bg-cyan-500 animate-ping" />
           <span>Student Growth & Journey Tracker</span>
         </div>
         <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-          Progress & <span className="bg-gradient-to-r from-purple-500 via-pink-500 to-cyan-500 bg-clip-text text-transparent">Readiness</span>
+          Progress & <span className="bg-gradient-to-r from-violet-500 via-pink-500 to-cyan-500 bg-clip-text text-transparent">Readiness</span>
         </h1>
         <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed">
-          Track your step-by-step evolution from initial competency assessment to verified industry career readiness.
+          Track each step from your first assessment to completing your career roadmap.
         </p>
       </div>
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-24 text-center">
-          <div className="w-12 h-12 border-4 border-purple-500/20 border-t-cyan-500 rounded-full animate-spin mb-4" />
-          <p className="text-xs text-slate-500 dark:text-slate-400">Loading progress data...</p>
+        <div role="status" className="flex flex-col items-center justify-center py-24 text-center">
+          <Spinner className="w-12 h-12 mb-4" />
+          <p className="text-sm text-slate-600 dark:text-slate-400">Loading your progress...</p>
         </div>
+      ) : error ? (
+        <ErrorState title="Couldn't load your progress" message={error} onRetry={reload} />
       ) : (
         <>
           {/* Readiness Radial Card */}
           <div className="glass-card rounded-3xl p-8 sm:p-10 shadow-xl text-center max-w-xl mx-auto relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-40 h-40 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute top-0 right-0 w-40 h-40 bg-violet-500/10 rounded-full blur-3xl pointer-events-none" />
 
-            <span className="text-xs font-bold uppercase tracking-widest text-purple-600 dark:text-purple-300 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20">
+            <span className="text-xs font-bold uppercase tracking-widest text-violet-600 dark:text-violet-300 px-3 py-1 rounded-full bg-violet-500/10 border border-violet-500/20">
               Aggregated Career Readiness Index
             </span>
 
@@ -135,7 +129,7 @@ export default function ProgressPage() {
             </div>
 
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed max-w-md mx-auto">
-              Dynamic score computed from your verified coursework grades, tested technical proficiencies, work preferences, and roadmap milestones.
+              The average match score across your top career recommendations. It rises as you build the skills those careers need.
             </p>
 
             <div className="mt-6 pt-6 border-t border-slate-200 dark:border-white/[0.06] flex items-center justify-center gap-6 text-xs text-slate-500 dark:text-slate-400">
@@ -154,7 +148,7 @@ export default function ProgressPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 pb-6 border-b border-slate-200 dark:border-white/[0.06]">
               <div>
                 <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Flag className="w-5 h-5 text-purple-500" />
+                  <Flag className="w-5 h-5 text-violet-500" />
                   <span>CareerSync Journey Milestones</span>
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -162,7 +156,7 @@ export default function ProgressPage() {
                 </p>
               </div>
 
-              <div className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-600 dark:text-purple-300">
+              <div className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-violet-500/10 border border-violet-500/20 text-violet-600 dark:text-violet-300">
                 {Math.round((completedMilestoneCount / milestones.length) * 100)}% Journey Complete
               </div>
             </div>
@@ -231,7 +225,7 @@ export default function ProgressPage() {
             </Link>
             <Link
               href="/roadmap"
-              className="px-6 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs shadow-lg shadow-purple-600/30 transition-all flex items-center gap-2"
+              className="px-6 py-3 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-bold text-xs shadow-lg shadow-violet-600/30 transition-all flex items-center gap-2"
             >
               <span>View Milestone Steps</span>
               <ArrowRight className="w-4 h-4" />

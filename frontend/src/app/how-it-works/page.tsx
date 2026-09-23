@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ClipboardList, Sliders, Brain, BarChart3, Map, Bot, Sparkles, ArrowRight, Compass } from "lucide-react";
+import { ClipboardList, Sliders, BarChart3, Map, Sparkles, ArrowRight, Compass } from "lucide-react";
 
 export default function HowItWorksPage() {
   const steps = [
@@ -13,7 +13,7 @@ export default function HowItWorksPage() {
     {
       step: "02",
       title: "Multi-Factor Compatibility Matching",
-      desc: "Our engine maps your data against our career knowledge base using transparent weightings: Skills (40%), Interests (25%), Academics (15%), and Goals (20%).",
+      desc: "Our engine maps your data against our career knowledge base using transparent weightings: Skills (40%), Interests (25%), Academics (15%), Work Style (10%), and Goals (10%).",
       icon: Sliders,
       gradient: "from-blue-600 to-cyan-500",
     },
@@ -76,7 +76,7 @@ export default function HowItWorksPage() {
                 <span className={`w-11 h-11 rounded-2xl bg-gradient-to-br ${s.gradient} text-white font-black text-sm flex items-center justify-center shadow-lg`}>
                   {s.step}
                 </span>
-                <div className="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] flex items-center justify-center text-slate-700 dark:text-slate-300 group-hover:scale-110 group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-all duration-300">
+                <div className="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] flex items-center justify-center text-slate-700 dark:text-slate-300 group-hover:scale-110 group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-all duration-300">
                   <IconComponent className="w-5 h-5" />
                 </div>
               </div>

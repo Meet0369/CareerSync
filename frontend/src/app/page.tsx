@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
-import Logo from "@/components/common/Logo";
+import { useState, useSyncExternalStore } from "react";
 import {
   BookOpen,
   BarChart3,
@@ -18,10 +17,7 @@ import {
   ArrowRight,
   Sparkles,
   Check,
-  TrendingUp,
-  ShieldCheck,
   ChevronDown,
-  Layers,
   Zap,
 } from "lucide-react";
 
@@ -78,9 +74,9 @@ const howItWorks = [
 ];
 
 const stats = [
-  { value: "98.4%", label: "Recommendation Precision" },
-  { value: "50+", label: "Validated Industry Roles" },
-  { value: "1,200+", label: "Standardized Skill Benchmarks" },
+  { value: "12", label: "Career Paths Profiled" },
+  { value: "5", label: "Scoring Factors, Fully Explained" },
+  { value: "Free", label: "Learning Roadmaps & Resources" },
   { value: "< 10 min", label: "Assessment Completion" },
 ];
 
@@ -114,7 +110,7 @@ const interactiveRoles = [
 const faqs = [
   {
     q: "How does CareerSync determine my career compatibility score?",
-    a: "CareerSync uses a multi-factor competency framework that objectively evaluates four dimensions: Core Skills (40%), Domain Interests (25%), Academic Records (15%), and Work Style Preferences (20%). Every calculation is transparently broken down so you can see exactly why a role was recommended.",
+    a: "CareerSync uses a multi-factor competency framework that objectively evaluates five dimensions: Core Skills (40%), Domain Interests (25%), Academic Records (15%), Work Style Preferences (10%), and Career Goals (10%). Every calculation is transparently broken down so you can see exactly why a role was recommended.",
   },
   {
     q: "Can I use CareerSync if I am transitioning from a non-technical background?",
@@ -122,28 +118,27 @@ const faqs = [
   },
   {
     q: "Are the learning roadmaps and resources free?",
-    a: "Yes! CareerSync curated roadmaps reference open-access, high-quality industry resources, structured hands-on projects, and verifiable milestones with zero paywalls.",
+    a: "CareerSync itself is free. Roadmaps link to well-known learning resources: most are free or open-access, and a few (such as certifications) are paid. Each resource is labelled so you can choose.",
   },
   {
     q: "What makes CareerSync different from standard career personality quizzes?",
-    a: "Most generic career tests give subjective personality descriptions without tangible steps. CareerSync maps directly against real hiring competency standards and generates month-by-month curricula with hands-on projects and verified progress checklists.",
+    a: "Most generic career tests give subjective personality descriptions without tangible steps. CareerSync scores you against the concrete skills each role needs and generates month-by-month curricula with hands-on projects and verified progress checklists.",
   },
 ];
+
+const noopSubscribe = () => () => {};
 
 export default function HomePage() {
   const { demoLogin } = useAuth();
   const router = useRouter();
-  const [mounted, setMounted] = useState(false);
+  // false during server render / hydration, true afterwards
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const [demoLoading, setDemoLoading] = useState(false);
 
   // Interactive Live Simulator State
   const [activeRoleIdx, setActiveRoleIdx] = useState(0);
   const [bonusSkillAdded, setBonusSkillAdded] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const handleDemo = async () => {
     setDemoLoading(true);

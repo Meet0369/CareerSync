@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Logo from "@/components/common/Logo";
 import { Sliders, Compass, Map, ArrowRight, ShieldCheck, Target, CheckCircle2, Award } from "lucide-react";
 
 export default function AboutPage() {
@@ -7,7 +6,7 @@ export default function AboutPage() {
     {
       icon: Sliders,
       title: "1. Precision Competency Matching",
-      desc: "Calculates compatibility across Skills (40%), Domain Interests (25%), Academic Records (15%), and Work Style Preferences (20%).",
+      desc: "Calculates compatibility across Skills (40%), Domain Interests (25%), Academic Records (15%), Work Style Preferences (10%), and Career Goals (10%).",
       gradient: "from-blue-600/15 to-violet-600/15",
       border: "border-blue-500/20",
       iconColor: "text-blue-600 dark:text-blue-400",
@@ -106,7 +105,7 @@ export default function AboutPage() {
             {
               icon: Target,
               title: "Verified Role Taxonomy",
-              desc: "50+ curated modern tech and business career paths.",
+              desc: "12 in-depth tech and business career paths, each with skills, salaries, and roadmaps.",
             },
             {
               icon: Award,

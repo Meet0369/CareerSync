@@ -21,28 +21,80 @@ import {
   ChevronRight,
 } from "lucide-react";
 
-const ALL_SKILLS_FALLBACK = [
-  "Python", "JavaScript", "SQL", "Communication", "Problem Solving", "Git",
-  "Data Structures", "Algorithms", "Mathematics", "Statistics", "Machine Learning",
-  "UI/UX Design", "Figma", "Web Development", "Database Design", "Cloud Computing",
-  "Linux", "Cybersecurity", "Critical Thinking", "Team Leadership", "Public Speaking"
-];
+const SKILL_CATEGORIES: Record<string, string[]> = {
+  "All": [],
+  "Web & Systems": [
+    "Next.js & React", "TypeScript", "JavaScript", "Responsive UI & Tailwind",
+    "State Management (Redux/Zustand)", "RESTful & GraphQL APIs", "WebSockets & Real-time",
+    "Web Development", "Programming", "Python", "FastAPI & Django", "Node.js & Express",
+    "Go & Rust Systems", "Microservices Architecture", "Data Structures & Algorithms", "Git",
+  ],
+  "AI & Data": [
+    "Machine Learning", "LLMs & Prompt Engineering", "RAG Architectures",
+    "PyTorch & Deep Learning", "Natural Language Processing", "Computer Vision",
+    "MLOps & Model Deployment", "Data Analysis", "Statistics", "Mathematics",
+    "Databases", "SQL", "PostgreSQL & Relational DBs", "MongoDB & NoSQL",
+    "Redis In-Memory Caching", "Vector Databases (Pinecone/Milvus)",
+    "Kafka & Event Streaming", "Data Modeling & ETL",
+  ],
+  "Cloud & DevOps": [
+    "Cloud Computing", "AWS / GCP Cloud Architecture", "Docker & Containerization",
+    "Kubernetes Orchestration", "CI/CD Automation", "Terraform (IaC)",
+    "Linux Administration", "DevOps",
+  ],
+  "Cybersecurity": [
+    "Security", "Networking", "Ethical Hacking & Pen Testing",
+    "Zero Trust Architecture", "Network Security & Firewalls",
+    "SIEM & Threat Hunting", "Cryptography & Encryption", "Vulnerability Assessment",
+  ],
+  "Product & Design": [
+    "Design", "Figma & Design Systems", "Wireframing & Prototyping",
+    "User Research & Usability", "Product Strategy & Roadmapping",
+    "Agile & Scrum Methodologies", "Product Analytics & A/B Testing",
+  ],
+  "Core & Soft": [
+    "Problem Solving", "Communication", "Technical Communication",
+    "Cross-Functional Leadership", "Critical Thinking",
+    "Financial Modeling", "Business Acumen", "Research",
+  ],
+};
+
+const ALL_SKILLS_FALLBACK = Object.values(SKILL_CATEGORIES).flat().filter(Boolean);
 
 const ALL_INTERESTS_FALLBACK = [
-  "Technology", "Artificial Intelligence", "Data & Analytics", "Design & UX",
-  "Software Engineering", "Cybersecurity", "Cloud & Infrastructure", "Product Management",
-  "Business & Finance", "Research & Innovation", "Problem Solving", "Creative Arts",
-  "Education & Teaching", "Healthcare & Science", "Startups & Entrepreneurship"
+  "Artificial Intelligence & Generative AI",
+  "Software Engineering & Web Systems",
+  "Cloud Architecture & DevOps",
+  "Cybersecurity & Ethical Defense",
+  "Data Science & Predictive Analytics",
+  "Product Management & UX Design",
+  "FinTech & Financial Modeling",
+  "High-Performance Systems & Algorithms",
+  "Startups & Technology Leadership",
+  "Research & Scientific Computing",
+  "Technology",
+  "Problem Solving",
+  "Design",
+  "Business",
+  "Finance",
 ];
+
+type SubjectRow = {
+  subject: string;
+  percentage: number | null; // null until the student enters a score
+  is_favorite: boolean;
+  is_strong: boolean;
+};
+
+const emptySubject = (): SubjectRow => ({ subject: "", percentage: null, is_favorite: false, is_strong: false });
 
 export default function AssessmentPage() {
   const router = useRouter();
   const { user } = useAuth();
 
   const [currentStep, setCurrentStep] = useState(1);
-  const [loading, setLoading] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
-  const [analysisStep, setAnalysisStep] = useState("");
+  const [maxStepReached, setMaxStepReached] = useState(1);
   const [error, setError] = useState<string | null>(null);
 
   // Available skills & interests from backend
@@ -50,52 +102,41 @@ export default function AssessmentPage() {
   const [availableInterests, setAvailableInterests] = useState<InterestOption[]>([]);
 
   // Step 1: Academic Profile
-  const [educationLevel, setEducationLevel] = useState("Undergraduate");
-  const [stream, setStream] = useState("Computer Applications / BCA / B.Tech");
-  const [location, setLocation] = useState("India");
-  const [academicSummary, setAcademicSummary] = useState("Undergraduate student with strong interest in technology and development.");
-  const [subjects, setSubjects] = useState([
-    { subject: "Mathematics", percentage: 80, is_favorite: false, is_strong: true },
-    { subject: "Computer Science", percentage: 88, is_favorite: true, is_strong: true },
-    { subject: "Programming", percentage: 85, is_favorite: true, is_strong: true },
-    { subject: "English / Communication", percentage: 75, is_favorite: false, is_strong: false },
-  ]);
+  const [educationLevel, setEducationLevel] = useState("");
+  const [stream, setStream] = useState("");
+  const [location, setLocation] = useState("");
+  const [academicSummary, setAcademicSummary] = useState("");
+  const [subjects, setSubjects] = useState<SubjectRow[]>([emptySubject(), emptySubject()]);
 
   // Step 2: Skills
-  const [selectedSkills, setSelectedSkills] = useState<{ [skill: string]: string }>({
-    "Python": "intermediate",
-    "JavaScript": "intermediate",
-    "SQL": "beginner",
-    "Problem Solving": "intermediate",
-    "Communication": "intermediate",
-  });
+  const [selectedSkills, setSelectedSkills] = useState<{ [skill: string]: string }>({});
+  const [skillCategoryFilter, setSkillCategoryFilter] = useState("All");
 
   // Step 3: Interests
-  const [selectedInterests, setSelectedInterests] = useState<string[]>([
-    "Technology", "Artificial Intelligence", "Problem Solving"
-  ]);
+  const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
 
   // Step 4: Preferences
   const [preferences, setPreferences] = useState({
     work_style: "flexible",
-    people_or_tech: "technology",
-    creative_or_analytical: "analytical",
+    people_or_tech: "",
+    creative_or_analytical: "",
     complex_problems: "yes",
-    team_or_independent: "team",
+    team_or_independent: "",
     environment_style: "structured_flexible",
   });
 
   // Step 5: Goals
   const [goals, setGoals] = useState({
-    desired_field: "Software Engineering & AI",
-    higher_study_plans: "MCA or M.Tech in AI/Data Science",
-    preferred_industry: "Technology",
+    desired_field: "",
+    higher_study_plans: "",
+    preferred_industry: "",
     remote_preference: "hybrid",
-    short_term: "Master full-stack web and backend fundamentals, build 2 major projects",
-    long_term: "Work as a high-impact Software Engineer or AI Solutions Architect",
+    short_term: "",
+    long_term: "",
   });
 
   useEffect(() => {
+    // Falls back to the built-in lists if these fail
     api.profile.getAvailableSkills()
       .then(setAvailableSkills)
       .catch(() => {});
@@ -105,6 +146,52 @@ export default function AssessmentPage() {
       .catch(() => {});
   }, []);
 
+  // Returning students: start from what they submitted last time
+  useEffect(() => {
+    if (!user) return;
+    Promise.allSettled([
+      api.profile.get(),
+      api.profile.getAcademics(),
+      api.profile.getSkills(),
+      api.profile.getInterests(),
+    ]).then(([profile, academics, skills, interests]) => {
+      if (profile.status === "fulfilled" && profile.value) {
+        const p = profile.value;
+        if (p.education_level) setEducationLevel(p.education_level);
+        if (p.stream) setStream(p.stream);
+        if (p.location) setLocation(p.location);
+        if (p.academic_summary) setAcademicSummary(p.academic_summary);
+        setGoals((g) => ({
+          ...g,
+          preferred_industry: p.preferred_industry || g.preferred_industry,
+          higher_study_plans: p.higher_study_plans || g.higher_study_plans,
+          short_term: p.short_term_goals || g.short_term,
+          long_term: p.long_term_goals || g.long_term,
+        }));
+      }
+      if (academics.status === "fulfilled" && academics.value.length > 0) {
+        setSubjects(
+          academics.value.map((a) => ({
+            subject: a.subject,
+            percentage: a.percentage ?? null,
+            is_favorite: a.is_favorite,
+            is_strong: a.is_strong,
+          }))
+        );
+      }
+      if (skills.status === "fulfilled" && skills.value.length > 0) {
+        setSelectedSkills(
+          Object.fromEntries(
+            skills.value.filter((sk) => sk.skill_name).map((sk) => [sk.skill_name as string, sk.proficiency_level])
+          )
+        );
+      }
+      if (interests.status === "fulfilled" && interests.value.length > 0) {
+        setSelectedInterests(interests.value.map((i) => i.interest_name).filter((n): n is string => Boolean(n)));
+      }
+    });
+  }, [user]);
+
   const steps = [
     { num: 1, title: "Academics", label: "Academic Profile", icon: GraduationCap },
     { num: 2, title: "Skills", label: "Skills & Levels", icon: Code },
@@ -113,8 +200,59 @@ export default function AssessmentPage() {
     { num: 5, title: "Goals", label: "Future Vision", icon: Compass },
   ];
 
+  const scoredSubjects = subjects.filter((s) => s.percentage !== null);
+  const academicAverage = scoredSubjects.length > 0
+    ? Math.round(scoredSubjects.reduce((sum, s) => sum + (s.percentage ?? 0), 0) / scoredSubjects.length)
+    : 0;
+
   const handleAddSubject = () => {
-    setSubjects([...subjects, { subject: "", percentage: 75, is_favorite: false, is_strong: false }]);
+    setSubjects([...subjects, emptySubject()]);
+  };
+
+  /** Returns what's missing on a step, or null if it's complete. */
+  const validateStep = (step: number): string | null => {
+    switch (step) {
+      case 1: {
+        if (!educationLevel) return "Please select your current level of education.";
+        const complete = subjects.filter((s) => s.subject.trim() && s.percentage !== null);
+        if (complete.length === 0) return "Add at least one subject with its score.";
+        if (subjects.some((s) => s.subject.trim() && s.percentage === null)) return "Enter a score for each subject you've listed.";
+        return null;
+      }
+      case 2:
+        return Object.keys(selectedSkills).length < 3 ? "Select at least 3 skills and set your level for each." : null;
+      case 3:
+        return selectedInterests.length < 2 ? "Pick at least 2 interests." : null;
+      case 4:
+        return !preferences.people_or_tech || !preferences.creative_or_analytical || !preferences.team_or_independent
+          ? "Please answer all three work-style questions."
+          : null;
+      case 5:
+        return !goals.long_term.trim() && !goals.desired_field.trim()
+          ? "Tell us your desired field or long-term goal."
+          : null;
+      default:
+        return null;
+    }
+  };
+
+  const goToStep = (target: number) => {
+    if (analyzing) return;
+    if (target > currentStep) {
+      for (let step = currentStep; step < target; step++) {
+        const problem = validateStep(step);
+        if (problem) {
+          setCurrentStep(step);
+          setError(problem);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          return;
+        }
+      }
+    }
+    setError(null);
+    setCurrentStep(target);
+    setMaxStepReached((m) => Math.max(m, target));
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleRemoveSubject = (idx: number) => {
@@ -146,25 +284,18 @@ export default function AssessmentPage() {
   };
 
   const handleSubmitAssessment = async () => {
+    for (let step = 1; step <= 5; step++) {
+      const problem = validateStep(step);
+      if (problem) {
+        setCurrentStep(step);
+        setError(problem);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+    }
+
     setAnalyzing(true);
     setError(null);
-
-    const steps = [
-      "Normalizing academic performance & grade distribution...",
-      "Evaluating technical proficiencies against market taxonomies...",
-      "Computing multi-factor career compatibility scores...",
-      "Synthesizing competency alignment & strategic role fit...",
-      "Formulating personalized learning roadmap...",
-    ];
-
-    let stepIdx = 0;
-    setAnalysisStep(steps[0]);
-    const interval = setInterval(() => {
-      stepIdx++;
-      if (stepIdx < steps.length) {
-        setAnalysisStep(steps[stepIdx]);
-      }
-    }, 600);
 
     try {
       const formattedSkills = Object.entries(selectedSkills).map(([skill, level]) => ({
@@ -190,11 +321,11 @@ export default function AssessmentPage() {
           long_term_goals: goals.long_term,
         },
         academics: subjects
-          .filter((s) => s.subject.trim() !== "")
+          .filter((s) => s.subject.trim() !== "" && s.percentage !== null)
           .map((s) => ({
             id: "",
-            subject: s.subject,
-            percentage: Number(s.percentage) || 75,
+            subject: s.subject.trim(),
+            percentage: Math.min(100, Math.max(0, s.percentage ?? 0)),
             is_strong: s.is_strong,
             is_favorite: s.is_favorite,
           })),
@@ -211,18 +342,20 @@ export default function AssessmentPage() {
         },
       });
 
-      clearInterval(interval);
       router.push("/results");
     } catch (err: unknown) {
-      clearInterval(interval);
       setAnalyzing(false);
       setError(err instanceof Error ? err.message : "Failed to analyze assessment. Please try again.");
     }
   };
 
-  const skillsList = availableSkills.length > 0
+  const allSkillNames = availableSkills.length > 0
     ? availableSkills.map((s) => s.name)
     : ALL_SKILLS_FALLBACK;
+
+  const skillsList = skillCategoryFilter === "All"
+    ? allSkillNames
+    : (SKILL_CATEGORIES[skillCategoryFilter] || []).filter((s) => allSkillNames.includes(s));
 
   const interestsList = availableInterests.length > 0
     ? availableInterests.map((i) => i.name)
@@ -267,7 +400,7 @@ export default function AssessmentPage() {
             return (
               <div
                 key={step.num}
-                onClick={() => !analyzing && setCurrentStep(step.num)}
+                onClick={() => step.num <= maxStepReached && goToStep(step.num)}
                 className="cursor-pointer flex flex-col items-center text-center group relative z-10"
               >
                 <div
@@ -300,9 +433,9 @@ export default function AssessmentPage() {
 
       {/* Error Alert */}
       {error && (
-        <div className="mb-8 p-4 rounded-2xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-700 dark:text-rose-400 text-sm flex items-center justify-between animate-fade-in">
+        <div role="alert" className="mb-8 p-4 rounded-2xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-700 dark:text-rose-400 text-sm flex items-center justify-between animate-fade-in">
           <span>{error}</span>
-          <button onClick={() => setError(null)} className="font-bold text-lg px-2 hover:opacity-80 transition-opacity">
+          <button onClick={() => setError(null)} aria-label="Dismiss error" className="font-bold text-lg px-2 hover:opacity-80 transition-opacity">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -332,10 +465,23 @@ export default function AssessmentPage() {
                   onChange={(e) => setEducationLevel(e.target.value)}
                   className="w-full px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/[0.08] text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-violet-500"
                 >
-                  <option value="Secondary / 10th">Secondary / 10th</option>
-                  <option value="Higher Secondary / 12th">Higher Secondary / 12th</option>
-                  <option value="Undergraduate">Undergraduate (BCA/B.Tech/B.Sc/B.Com)</option>
-                  <option value="Postgraduate">Postgraduate (MCA/M.Tech/MBA)</option>
+                  <option value="" disabled>Select your education level</option>
+                  <optgroup label="Undergraduate (UG) Programs">
+                    <option value="Undergraduate (B.Tech/B.E. CSE/IT)">B.Tech / B.E. (Computer Science & IT)</option>
+                    <option value="Undergraduate (B.Tech/B.E. AI & Data)">B.Tech / B.E. (AI, ML & Data Science)</option>
+                    <option value="Undergraduate (B.Tech/B.E. ECE/EE/Mech)">B.Tech / B.E. (ECE / Other Engineering)</option>
+                    <option value="Undergraduate (BCA)">BCA (Bachelor of Computer Applications)</option>
+                    <option value="Undergraduate (B.Sc CS/IT/Data)">B.Sc (Computer Science / IT / Data Science)</option>
+                    <option value="Undergraduate (B.Sc Math/Stats)">B.Sc (Mathematics / Statistics / Physics)</option>
+                    <option value="Undergraduate (B.Com/BBA Analytics)">B.Com / BBA (Business Analytics & FinTech)</option>
+                  </optgroup>
+                  <optgroup label="Postgraduate (PG) Programs">
+                    <option value="Postgraduate (M.Tech/M.E. CS/AI)">M.Tech / M.E. (Computer Science & AI)</option>
+                    <option value="Postgraduate (MCA)">MCA (Master of Computer Applications)</option>
+                    <option value="Postgraduate (M.Sc CS/Data Science)">M.Sc (Computer Science / Data Science)</option>
+                    <option value="Postgraduate (MBA Tech/Analytics)">MBA (Technology Management & Business Analytics)</option>
+                    <option value="Postgraduate (MS Computing)">MS / Postgraduate Diploma in Advanced Computing</option>
+                  </optgroup>
                 </select>
               </div>
 
@@ -355,14 +501,19 @@ export default function AssessmentPage() {
 
             {/* Subjects Table */}
             <div className="pt-2">
-              <div className="flex items-center justify-between mb-3">
-                <label className="block text-xs font-bold uppercase tracking-[0.15em] text-slate-600 dark:text-slate-400">
-                  Key Subjects & Performance
-                </label>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                <div className="flex items-center gap-2.5">
+                  <label className="block text-xs font-bold uppercase tracking-[0.15em] text-slate-600 dark:text-slate-400">
+                    Key Subjects & Performance
+                  </label>
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-violet-500/10 border border-violet-500/20 text-violet-600 dark:text-violet-400">
+                    Average: {academicAverage}%
+                  </span>
+                </div>
                 <button
                   type="button"
                   onClick={handleAddSubject}
-                  className="text-xs font-bold text-violet-600 dark:text-violet-400 hover:text-violet-700 dark:hover:text-violet-300 transition-colors flex items-center gap-1 cursor-pointer"
+                  className="text-xs font-bold text-violet-600 dark:text-violet-400 hover:text-violet-700 dark:hover:text-violet-300 transition-colors flex items-center gap-1 cursor-pointer self-start sm:self-auto"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Subject</span>
@@ -388,20 +539,40 @@ export default function AssessmentPage() {
                     />
 
                     <div className="flex items-center gap-2">
-                      <span className="text-xs text-slate-500">Score:</span>
+                      <span className="text-xs text-slate-500 font-semibold">Score:</span>
                       <input
-                        type="number"
-                        min={0}
-                        max={100}
-                        value={s.percentage}
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        maxLength={3}
+                        value={s.percentage ?? ""}
                         onChange={(e) => {
+                          let clean = e.target.value.replace(/\D/g, "");
+                          // Disallow leading zeros: e.g. "09" -> "9", "099" -> "99"
+                          if (clean.length > 1 && clean.startsWith("0")) {
+                            clean = clean.replace(/^0+/, "") || "0";
+                          }
+                          const num = clean === "" ? null : Math.max(0, Math.min(100, parseInt(clean, 10) || 0));
                           const copy = [...subjects];
-                          copy[idx].percentage = Number(e.target.value);
+                          copy[idx].percentage = num;
                           setSubjects(copy);
                         }}
-                        className="w-20 px-3 py-2.5 rounded-lg bg-white dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] text-sm text-center font-bold text-slate-900 dark:text-white"
+                        onKeyDown={(e) => {
+                          if (e.key === "ArrowUp") {
+                            e.preventDefault();
+                            const copy = [...subjects];
+                            copy[idx].percentage = Math.min(100, (Number(copy[idx].percentage) || 0) + 1);
+                            setSubjects(copy);
+                          } else if (e.key === "ArrowDown") {
+                            e.preventDefault();
+                            const copy = [...subjects];
+                            copy[idx].percentage = Math.max(0, (Number(copy[idx].percentage) || 0) - 1);
+                            setSubjects(copy);
+                          }
+                        }}
+                        className="w-20 px-3 py-2.5 rounded-lg bg-white dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] text-sm text-center font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-violet-500"
                       />
-                      <span className="text-xs text-slate-500">%</span>
+                      <span className="text-xs text-slate-500 font-bold">%</span>
                     </div>
 
                     <div className="flex items-center gap-3">
@@ -491,6 +662,29 @@ export default function AssessmentPage() {
               <span className="px-3 py-1 rounded-full bg-blue-100 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 text-blue-700 dark:text-blue-300 font-semibold">Beginner</span>
               <span className="px-3 py-1 rounded-full bg-violet-100 dark:bg-violet-500/10 border border-violet-200 dark:border-violet-500/30 text-violet-700 dark:text-violet-300 font-semibold">Intermediate</span>
               <span className="px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400 font-semibold">Advanced</span>
+            </div>
+
+            {/* Domain Category Filter Tabs */}
+            <div className="flex flex-wrap gap-2">
+              {Object.keys(SKILL_CATEGORIES).map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSkillCategoryFilter(cat)}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer border ${
+                    skillCategoryFilter === cat
+                      ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white border-transparent shadow-md shadow-violet-500/20"
+                      : "bg-white dark:bg-white/[0.03] border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:border-violet-300 dark:hover:border-white/[0.15]"
+                  }`}
+                >
+                  {cat}
+                  {cat !== "All" && (
+                    <span className="ml-1.5 text-[10px] opacity-60">
+                      ({(SKILL_CATEGORIES[cat] || []).length})
+                    </span>
+                  )}
+                </button>
+              ))}
             </div>
 
             {/* Interactive Skill Grid */}
@@ -724,6 +918,101 @@ export default function AssessmentPage() {
                 className="w-full px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/[0.08] text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:ring-2 focus:ring-violet-500"
               />
             </div>
+
+            {/* ─── 5-Stage Assessment Final Review & Academic Average Card ─── */}
+            <div className="p-6 rounded-3xl bg-gradient-to-br from-violet-50/80 via-indigo-50/50 to-cyan-50/50 dark:from-violet-950/20 dark:via-indigo-950/20 dark:to-cyan-950/20 border border-violet-200/80 dark:border-violet-500/20 space-y-5 animate-fade-in">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-violet-200/60 dark:border-white/[0.08]">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-violet-600 dark:text-violet-400" />
+                    <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                      5-Stage Assessment Final Review
+                    </h3>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Verify your calculated academic average and assessment parameters before generation
+                  </p>
+                </div>
+
+                {/* Prominent Academic Average Score Badge */}
+                <div className="flex items-center gap-3 self-start sm:self-auto px-4 py-2.5 rounded-2xl bg-white dark:bg-white/[0.06] border border-violet-300 dark:border-white/[0.1] shadow-sm">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                      Overall Academic Avg
+                    </span>
+                    <span className="text-2xl font-black bg-gradient-to-r from-violet-600 to-cyan-500 bg-clip-text text-transparent">
+                      {academicAverage}%
+                    </span>
+                  </div>
+                  <div className="w-10 h-10 rounded-full bg-violet-600/10 dark:bg-violet-400/10 flex items-center justify-center font-bold text-violet-600 dark:text-violet-400 text-xs">
+                    {academicAverage >= 85 ? "Top" : academicAverage >= 70 ? "Good" : "Base"}
+                  </div>
+                </div>
+              </div>
+
+              {/* 4 Summary Metric Pills */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="p-3 rounded-2xl bg-white/70 dark:bg-white/[0.03] border border-slate-200/60 dark:border-white/[0.06]">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Stage 1: Academics</span>
+                  <div className="text-sm font-bold text-slate-800 dark:text-slate-200 mt-0.5">
+                    {subjects.length} Subjects Evaluated
+                  </div>
+                  <div className="text-[11px] text-slate-500 truncate mt-0.5">
+                    Avg Score: <strong>{academicAverage}%</strong>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-white/70 dark:bg-white/[0.03] border border-slate-200/60 dark:border-white/[0.06]">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Stage 2: Skills</span>
+                  <div className="text-sm font-bold text-slate-800 dark:text-slate-200 mt-0.5">
+                    {Object.keys(selectedSkills).length} Verified Skills
+                  </div>
+                  <div className="text-[11px] text-slate-500 truncate mt-0.5">
+                    {Object.values(selectedSkills).filter(l => l === "intermediate" || l === "advanced").length} Proficient
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-white/70 dark:bg-white/[0.03] border border-slate-200/60 dark:border-white/[0.06]">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Stage 3: Interests</span>
+                  <div className="text-sm font-bold text-slate-800 dark:text-slate-200 mt-0.5">
+                    {selectedInterests.length} Domain Passions
+                  </div>
+                  <div className="text-[11px] text-slate-500 truncate mt-0.5">
+                    {selectedInterests.slice(0, 2).join(", ")}
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-white/70 dark:bg-white/[0.03] border border-slate-200/60 dark:border-white/[0.06]">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Stage 4: Work Style</span>
+                  <div className="text-sm font-bold text-slate-800 dark:text-slate-200 mt-0.5 capitalize">
+                    {preferences.work_style} • {preferences.people_or_tech}
+                  </div>
+                  <div className="text-[11px] text-slate-500 truncate mt-0.5 capitalize">
+                    {preferences.creative_or_analytical} Focus
+                  </div>
+                </div>
+              </div>
+
+              {/* Subject Breakdown Chips */}
+              <div>
+                <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-2">
+                  Subject Breakdown & Scores:
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {subjects.map((s, idx) => (
+                    <div
+                      key={idx}
+                      className="px-3 py-1.5 rounded-xl bg-white dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] text-xs font-semibold flex items-center gap-2"
+                    >
+                      <span className="text-slate-700 dark:text-slate-200">{s.subject || `Subject ${idx + 1}`}</span>
+                      <span className="font-bold text-violet-600 dark:text-violet-400">{s.percentage ?? "–"}%</span>
+                      {s.is_strong && <span className="text-[10px] text-amber-500 font-bold">★ Strong</span>}
+                      {s.is_favorite && <span className="text-[10px] text-rose-500 font-bold">♥ Fav</span>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
         )}
 
@@ -733,7 +1022,7 @@ export default function AssessmentPage() {
             <button
               type="button"
               disabled={analyzing}
-              onClick={() => setCurrentStep(currentStep - 1)}
+              onClick={() => goToStep(currentStep - 1)}
               className="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-white/[0.06] border border-slate-200 dark:border-white/[0.08] text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/[0.1] transition-all flex items-center gap-1.5 cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -744,7 +1033,7 @@ export default function AssessmentPage() {
           {currentStep < 5 ? (
             <button
               type="button"
-              onClick={() => setCurrentStep(currentStep + 1)}
+              onClick={() => goToStep(currentStep + 1)}
               className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 text-white font-bold text-sm shadow-md hover:shadow-lg hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center gap-1.5 cursor-pointer"
             >
               <span>Continue</span>
@@ -776,24 +1065,13 @@ export default function AssessmentPage() {
               </div>
             </div>
 
-            <h3 className="text-xl font-black text-slate-900 dark:text-white mb-2">
-              Synthesizing Career Guidance
+            <h3 className="text-xl font-black text-slate-900 dark:text-white mb-2" role="status">
+              Analyzing your profile
             </h3>
-            <p className="text-xs text-violet-600 dark:text-violet-400 font-bold mb-6 animate-pulse">
-              {analysisStep}
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              Scoring your skills, interests, academics, work style and goals against each career path. This usually
+              takes a few seconds.
             </p>
-
-            <div className="space-y-2.5 text-left text-xs p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/[0.06]">
-              <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
-                <Check className="w-3.5 h-3.5" /> <span>Profile & Academics verified</span>
-              </div>
-              <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
-                <Check className="w-3.5 h-3.5" /> <span>Multi-factor compatibility weighted</span>
-              </div>
-              <div className="flex items-center gap-2 text-violet-600 dark:text-violet-400">
-                <Sparkles className="w-3.5 h-3.5 animate-pulse" /> <span>Running strategic competency & roadmap generator</span>
-              </div>
-            </div>
           </div>
         </div>
       )}

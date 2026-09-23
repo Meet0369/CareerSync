@@ -166,6 +166,7 @@ export default function MentorPage() {
 
   // Dedicated container ref for internal scrolling (never scrolls window)
   const chatContainerRef = useRef<HTMLDivElement>(null);
+  const localMessageId = useRef(0); // ids for messages not yet saved by the server
 
   const scrollToBottom = (behavior: ScrollBehavior = "smooth") => {
     if (chatContainerRef.current) {
@@ -177,37 +178,29 @@ export default function MentorPage() {
   };
 
   useEffect(() => {
-    loadChatHistory();
-  }, []);
-
-  useEffect(() => {
     // Smoothly scroll only within the chat container without touching window
     scrollToBottom("smooth");
   }, [messages, loading]);
 
-  const loadChatHistory = async () => {
-    try {
-      const history = await api.chat.getHistory();
-      if (history && history.length > 0) {
-        setMessages(history);
-      } else {
-        // Welcome message with zero emojis
-        setMessages([
-          {
-            id: "welcome",
-            role: "assistant",
-            message: `Hello ${user?.name ? user.name.split(" ")[0] : "there"}! I am your CareerSync Navigator.\n\nI have full context on your academic profile, skill assessments, interests, and target careers. Ask me anything about choosing careers, building projects, closing skill gaps, or preparing for interviews!`,
-            timestamp: new Date().toISOString(),
-          },
-        ]);
-      }
-    } catch (err) {
-      console.error("Failed to load chat history:", err);
-    } finally {
-      setInitialLoading(false);
-      setTimeout(() => scrollToBottom("auto"), 50);
-    }
-  };
+  useEffect(() => {
+    const firstName = user?.name ? user.name.split(" ")[0] : "there";
+    const welcome = (note = ""): ChatMessage[] => [
+      {
+        id: "welcome",
+        role: "assistant",
+        message: `Hello ${firstName}! I am your CareerSync Navigator.\n\nI know your academic profile, skills, interests, and target careers. Ask me anything about choosing careers, building projects, closing skill gaps, or preparing for interviews!${note}`,
+        timestamp: new Date().toISOString(),
+      },
+    ];
+
+    api.chat.getHistory()
+      .then((history) => setMessages(history && history.length > 0 ? history : welcome()))
+      .catch(() => setMessages(welcome("\n\n(I couldn't load our earlier conversation right now, but you can keep chatting.)")))
+      .finally(() => {
+        setInitialLoading(false);
+        setTimeout(() => scrollToBottom("auto"), 50);
+      });
+  }, [user?.name]);
 
   const handleSend = async (textToSend?: string) => {
     const messageText = (textToSend || input).trim();
@@ -215,7 +208,7 @@ export default function MentorPage() {
 
     setInput("");
     const tempUserMsg: ChatMessage = {
-      id: `temp-${Date.now()}`,
+      id: `temp-${++localMessageId.current}`,
       role: "user",
       message: messageText,
       timestamp: new Date().toISOString(),
@@ -231,9 +224,9 @@ export default function MentorPage() {
       setMessages((prev) => [...prev, aiResponse]);
     } catch (err: unknown) {
       const errorMsg: ChatMessage = {
-        id: `err-${Date.now()}`,
+        id: `err-${++localMessageId.current}`,
         role: "assistant",
-        message: "I encountered an issue connecting to the guidance service. Please try again.",
+        message: `Sorry, I couldn't answer that: ${err instanceof Error ? err.message : "the guidance service is unavailable"}. Please try again.`,
         timestamp: new Date().toISOString(),
       };
       setMessages((prev) => [...prev, errorMsg]);

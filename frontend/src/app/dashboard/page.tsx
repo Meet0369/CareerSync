@@ -1,101 +1,33 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { api } from "@/services/api";
-import type { DashboardData } from "@/types";
+import { useApiData } from "@/hooks/useApiData";
+import { LoadingState, ErrorState } from "@/components/ui/PageState";
 import {
   Sparkles,
   Target,
   BarChart3,
   Map,
-  Bot,
   Star,
   ArrowRight,
   Search,
-  MessageSquare,
   Check,
   Lightbulb,
   Compass,
 } from "lucide-react";
 
 export default function DashboardPage() {
-  const router = useRouter();
-  const { user, token, isLoading: authLoading, demoLogin } = useAuth();
-  const [data, setData] = useState<DashboardData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { user } = useAuth();
+  const { data, loading, error, reload } = useApiData(api.dashboard.get, "Failed to load dashboard data.");
 
-  useEffect(() => {
-    if (!authLoading && !token && typeof window !== "undefined" && !localStorage.getItem("token")) {
-      router.push("/login?redirect=/dashboard");
-      return;
-    }
-    if (token || (typeof window !== "undefined" && localStorage.getItem("token"))) {
-      loadDashboard();
-    }
-  }, [authLoading, token, router]);
-
-  const loadDashboard = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await api.dashboard.get();
-      setData(res);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load dashboard data.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  if (loading || authLoading) {
-    return (
-      <div className="min-h-screen pt-32 pb-20 px-4 text-center">
-        <div className="max-w-md mx-auto p-8 rounded-3xl bg-white/80 dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.08] shadow-xl animate-scale-in">
-          <div className="w-12 h-12 border-4 border-violet-500/20 border-t-violet-600 rounded-full animate-spin mx-auto mb-4" />
-          <h2 className="text-xl font-black text-slate-900 dark:text-white">Synchronizing Dashboard</h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-2">
-            Loading your career matches, readiness index, and learning milestones...
-          </p>
-        </div>
-      </div>
-    );
+  if (loading) {
+    return <LoadingState title="Loading your dashboard" message="Fetching your career matches, skill gaps and roadmap..." />;
   }
 
   if (error && !data) {
-    return (
-      <div className="min-h-screen pt-32 pb-20 px-4 text-center">
-        <div className="max-w-md mx-auto p-8 rounded-3xl bg-white/80 dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.08] shadow-xl">
-          <div className="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center mx-auto mb-4 font-bold text-xl">
-            !
-          </div>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">Sign-In Required</h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-2 mb-6">
-            Please sign in to access your personal dashboard and career readiness data.
-          </p>
-          <div className="flex flex-col gap-2.5">
-            <Link
-              href="/login"
-              className="w-full py-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-sm shadow-md transition-all cursor-pointer"
-            >
-              Sign In to CareerSync
-            </Link>
-            <button
-              onClick={async () => {
-                await demoLogin();
-                loadDashboard();
-              }}
-              className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] text-slate-700 dark:text-slate-200 font-semibold text-xs transition-all cursor-pointer"
-            >
-              Explore Instant Demo
-            </button>
-          </div>
-        </div>
-      </div>
-    );
+    return <ErrorState title="Couldn't load your dashboard" message={error} onRetry={reload} />;
   }
 
   const studentName = data?.user?.name || user?.name || "Student";
@@ -106,7 +38,7 @@ export default function DashboardPage() {
   const hasAssessment = data?.assessment_completed || topMatches.length > 0;
 
   return (
-    <div className="min-h-screen pt-24 pb-20 px-4 sm:px-6 max-w-7xl mx-auto space-y-8 transition-colors duration-300">
+    <div className="min-h-screen pt-8 pb-20 px-4 sm:px-6 max-w-7xl mx-auto space-y-8 transition-colors duration-300">
       {/* ─── Hero Welcome Banner ─── */}
       <div className="relative overflow-hidden rounded-3xl p-8 sm:p-10 shadow-xl bg-gradient-to-br from-violet-600 via-indigo-600 to-cyan-700 text-white animate-fade-in-up">
         <div className="relative z-10 max-w-3xl">
@@ -385,13 +317,18 @@ export default function DashboardPage() {
                   {currentRoadmap ? currentRoadmap.career_name : "Structured Curriculum"}
                 </p>
               </div>
-              <Link
-                href="/roadmap"
-                className="text-xs font-bold text-violet-600 dark:text-violet-400 hover:underline flex items-center gap-1"
-              >
-                <span>Open Roadmap</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
+              <div className="flex flex-col items-end gap-1">
+                <Link
+                  href="/roadmap"
+                  className="text-xs font-bold text-violet-600 dark:text-violet-400 hover:underline flex items-center gap-1"
+                >
+                  <span>Open Roadmap</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+                <Link href="/progress" className="text-xs font-semibold text-slate-600 dark:text-slate-400 hover:underline">
+                  View progress
+                </Link>
+              </div>
             </div>
 
             {!currentRoadmap || !currentRoadmap.steps || currentRoadmap.steps.length === 0 ? (

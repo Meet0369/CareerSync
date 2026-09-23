@@ -1,17 +1,18 @@
 "use client";
 
-import { useEffect, useState, use } from "react";
+import { use, useCallback, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api } from "@/services/api";
-import type { Career } from "@/types";
+import { useAuth } from "@/contexts/AuthContext";
+import { useApiData } from "@/hooks/useApiData";
+import { LoadingState, ErrorState, InlineError } from "@/components/ui/PageState";
 import {
   ArrowLeft,
   ArrowRight,
   Search,
   Map,
   BarChart3,
-  MessageSquare,
   Target,
   Briefcase,
   Check,
@@ -22,51 +23,35 @@ import {
 export default function CareerDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params);
   const router = useRouter();
-  const [career, setCareer] = useState<Career | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
+  const fetchCareer = useCallback(() => api.career.get(resolvedParams.id), [resolvedParams.id]);
+  const { data: career, loading, error, reload } = useApiData(fetchCareer, "Failed to load career details.");
   const [generatingRoadmap, setGeneratingRoadmap] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    loadCareer();
-  }, [resolvedParams.id]);
-
-  const loadCareer = async () => {
-    setLoading(true);
-    try {
-      const data = await api.career.get(resolvedParams.id);
-      setCareer(data);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load career details.");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [roadmapError, setRoadmapError] = useState<string | null>(null);
 
   const handleGenerateRoadmap = async () => {
     if (!career) return;
+    if (!user) {
+      router.push(`/login?redirect=${encodeURIComponent(`/careers/${career.id}`)}`);
+      return;
+    }
     setGeneratingRoadmap(true);
+    setRoadmapError(null);
     try {
       await api.roadmap.generate(career.id);
       router.push("/roadmap");
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to generate roadmap.");
+      setRoadmapError(err instanceof Error ? err.message : "Failed to generate roadmap.");
       setGeneratingRoadmap(false);
     }
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen pt-32 pb-24 px-4 text-center flex flex-col items-center justify-center">
-        <div className="max-w-md mx-auto p-10 rounded-3xl bg-white/80 dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.08] shadow-xl">
-          <div className="w-12 h-12 border-4 border-violet-500/20 border-t-violet-600 rounded-full animate-spin mx-auto mb-4" />
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">Loading Career Profile</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-2">
-            Fetching market competencies, salary benchmarks, and roadmap sequence...
-          </p>
-        </div>
-      </div>
-    );
+    return <LoadingState title="Loading career profile" />;
+  }
+
+  if (error && !(error.toLowerCase().includes("not found"))) {
+    return <ErrorState title="Couldn't load this career" message={error} onRetry={reload} />;
   }
 
   if (error || !career) {
@@ -93,7 +78,8 @@ export default function CareerDetailPage({ params }: { params: Promise<{ id: str
   }
 
   return (
-    <div className="min-h-screen pt-24 pb-24 px-4 sm:px-6 max-w-6xl mx-auto space-y-10 relative transition-colors duration-300">
+    <div className="min-h-screen pt-8 pb-24 px-4 sm:px-6 max-w-6xl mx-auto space-y-10 relative transition-colors duration-300">
+      {roadmapError && <InlineError message={roadmapError} onDismiss={() => setRoadmapError(null)} />}
       {/* Back Button */}
       <Link
         href="/careers"
@@ -195,7 +181,7 @@ export default function CareerDetailPage({ params }: { params: Promise<{ id: str
 
           <div className="space-y-4">
             {career.required_skills && career.required_skills.length > 0 ? (
-              career.required_skills.map((skillItem: any, i: number) => {
+              career.required_skills.map((skillItem, i) => {
                 const skillName = typeof skillItem === "string" ? skillItem : skillItem.skill;
                 const level = typeof skillItem === "object" && skillItem.level ? skillItem.level : 75;
 
@@ -291,7 +277,7 @@ export default function CareerDetailPage({ params }: { params: Promise<{ id: str
           </div>
 
           <div className="space-y-3">
-            {career.roadmap_template.map((step: any, idx: number) => (
+            {career.roadmap_template.map((step, idx) => (
               <div
                 key={idx}
                 className="p-4 rounded-2xl bg-slate-50/70 dark:bg-white/[0.02] border border-slate-200/60 dark:border-white/[0.05] hover:border-violet-500/30 transition-all flex items-start gap-4"

@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { api } from "@/services/api";
-import type { Roadmap, RoadmapStep } from "@/types";
+import type { Roadmap } from "@/types";
+import { useApiData } from "@/hooks/useApiData";
+import { LoadingState, ErrorState, EmptyState, InlineError } from "@/components/ui/PageState";
 import {
   Map,
   Check,
@@ -14,36 +16,17 @@ import {
   BookOpen,
   Clock,
   ArrowRight,
-  MessageSquare,
   Compass,
 } from "lucide-react";
 
 export default function RoadmapPage() {
-  const [roadmaps, setRoadmaps] = useState<Roadmap[]>([]);
-  const [activeRoadmap, setActiveRoadmap] = useState<Roadmap | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { data, setData, loading, error, reload } = useApiData(api.roadmap.getAll, "Failed to load your roadmaps.");
+  const roadmaps = data ?? [];
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const activeRoadmap: Roadmap | null = roadmaps.find((r) => r.id === activeId) ?? roadmaps[0] ?? null;
   const [updatingStepId, setUpdatingStepId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [updateError, setUpdateError] = useState<string | null>(null);
   const [filterStatus, setFilterStatus] = useState<"all" | "in_progress" | "completed" | "not_started">("all");
-
-  useEffect(() => {
-    loadRoadmaps();
-  }, []);
-
-  const loadRoadmaps = async () => {
-    setLoading(true);
-    try {
-      const data = await api.roadmap.getAll();
-      setRoadmaps(data);
-      if (data.length > 0) {
-        setActiveRoadmap(data[0]);
-      }
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load roadmaps.");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleUpdateStepStatus = async (stepId: string, currentStatus: string) => {
     let nextStatus = "in_progress";
@@ -51,80 +34,45 @@ export default function RoadmapPage() {
     else if (currentStatus === "in_progress") nextStatus = "completed";
     else nextStatus = "not_started";
 
+    if (!activeRoadmap) return;
     setUpdatingStepId(stepId);
+    setUpdateError(null);
     try {
       const updatedStep = await api.roadmap.updateStepProgress(stepId, nextStatus);
-
-      if (activeRoadmap) {
-        const updatedSteps = activeRoadmap.steps.map((s) =>
-          s.id === stepId ? { ...s, status: updatedStep.status } : s
-        );
-        const completedCount = updatedSteps.filter((s) => s.status === "completed").length;
-        const progress = Math.round((completedCount / (updatedSteps.length || 1)) * 100);
-
-        setActiveRoadmap({
-          ...activeRoadmap,
-          steps: updatedSteps,
-          progress_percentage: progress,
-        });
-
-        setRoadmaps((prev) =>
-          prev.map((r) =>
-            r.id === activeRoadmap.id
-              ? { ...r, steps: updatedSteps, progress_percentage: progress }
-              : r
-          )
-        );
-      }
+      const updatedSteps = activeRoadmap.steps.map((s) =>
+        s.id === stepId ? { ...s, status: updatedStep.status } : s
+      );
+      const completedCount = updatedSteps.filter((s) => s.status === "completed").length;
+      const progress = Math.round((completedCount / (updatedSteps.length || 1)) * 100);
+      setData((prev) =>
+        (prev ?? []).map((r) =>
+          r.id === activeRoadmap.id ? { ...r, steps: updatedSteps, progress_percentage: progress } : r
+        )
+      );
     } catch (err: unknown) {
-      console.error("Failed to update step progress:", err);
+      setUpdateError(err instanceof Error ? err.message : "Couldn't update that step. Please try again.");
     } finally {
       setUpdatingStepId(null);
     }
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen pt-32 pb-24 px-4 text-center flex flex-col items-center justify-center">
-        <div className="max-w-md mx-auto p-10 rounded-3xl bg-white/80 dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.08] shadow-xl">
-          <div className="w-12 h-12 border-4 border-violet-500/20 border-t-violet-600 rounded-full animate-spin mx-auto mb-4" />
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">Loading Career Roadmap</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-2">
-            Retrieving structured milestone sequence and verified learning resources...
-          </p>
-        </div>
-      </div>
-    );
+    return <LoadingState title="Loading your roadmap" />;
   }
 
-  if (error || roadmaps.length === 0) {
+  if (error) {
+    return <ErrorState title="Couldn't load your roadmap" message={error} onRetry={reload} />;
+  }
+
+  if (roadmaps.length === 0) {
     return (
-      <div className="min-h-screen pt-32 pb-24 px-4 text-center flex flex-col items-center justify-center relative">
-        <div className="max-w-lg mx-auto p-10 rounded-3xl bg-white/80 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.08] shadow-xl">
-          <div className="w-16 h-16 rounded-2xl bg-violet-100 dark:bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center mx-auto mb-4 border border-violet-200 dark:border-violet-500/20">
-            <Map className="w-8 h-8" />
-          </div>
-          <h2 className="text-2xl font-black text-slate-900 dark:text-white mb-2">No Active Roadmap Found</h2>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mb-8 leading-relaxed">
-            Generate a personalized curriculum from your career assessment results, or select a role from the Career Explorer.
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-            <Link
-              href="/results"
-              className="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-bold text-xs sm:text-sm shadow-md shadow-violet-600/30 transition-all flex items-center justify-center gap-1.5"
-            >
-              <span>View Match Results</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-            <Link
-              href="/careers"
-              className="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-100 dark:bg-white/[0.04] hover:bg-slate-200 dark:hover:bg-white/[0.08] border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 font-bold text-xs sm:text-sm transition-all"
-            >
-              Explore Careers
-            </Link>
-          </div>
-        </div>
-      </div>
+      <EmptyState
+        icon={<Map className="w-6 h-6" aria-hidden="true" />}
+        title="No roadmap yet"
+        message="Open your career matches and choose Generate Career Roadmap for the role you want to pursue."
+        actionHref="/results"
+        actionLabel="View my matches"
+      />
     );
   }
 
@@ -139,7 +87,12 @@ export default function RoadmapPage() {
   });
 
   return (
-    <div className="min-h-screen pt-24 pb-24 px-4 sm:px-6 max-w-5xl mx-auto relative transition-colors duration-300">
+    <div className="min-h-screen pt-8 pb-24 px-4 sm:px-6 max-w-5xl mx-auto relative transition-colors duration-300">
+      {updateError && (
+        <div className="mb-6">
+          <InlineError message={updateError} onDismiss={() => setUpdateError(null)} />
+        </div>
+      )}
       {/* Top Header Card */}
       <div className="bg-white/85 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.08] rounded-3xl p-6 sm:p-8 shadow-sm mb-10 relative overflow-hidden">
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
@@ -171,7 +124,7 @@ export default function RoadmapPage() {
                 value={activeRoadmap?.id}
                 onChange={(e) => {
                   const rm = roadmaps.find((r) => r.id === e.target.value);
-                  if (rm) setActiveRoadmap(rm);
+                  if (rm) setActiveId(rm.id);
                 }}
                 className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-900 dark:text-white shadow-sm focus:outline-none focus:ring-2 focus:ring-violet-500 cursor-pointer"
               >
@@ -358,7 +311,7 @@ export default function RoadmapPage() {
                         Recommended Resources:
                       </span>
                       <div className="flex flex-wrap gap-2">
-                        {step.resources.map((res: any, rIdx: number) => {
+                        {step.resources.map((res, rIdx) => {
                           const title = typeof res === "string" ? res : res.title || "Resource";
                           const url = typeof res === "object" ? res.url : null;
                           return url ? (

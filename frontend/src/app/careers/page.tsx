@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/services/api";
+import { useApiData } from "@/hooks/useApiData";
+import { ErrorState } from "@/components/ui/PageState";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Career, CareerMatch } from "@/types";
 import { Search, X, ArrowRight, Compass, Sparkles, CheckCircle2 } from "lucide-react";
@@ -31,42 +33,31 @@ const CATEGORY_GRADIENTS: { [key: string]: string } = {
 
 export default function CareersExplorerPage() {
   const { user, demoLogin } = useAuth();
-  const [careers, setCareers] = useState<Career[]>([]);
-  const [matches, setMatches] = useState<{ [careerId: string]: number }>({});
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    loadCareers();
+  // Guests only see the catalogue; signed-in students also get their match scores
+  const fetchExplorer = useCallback(async () => {
+    const [careers, recommendations] = await Promise.all([
+      api.career.list(),
+      user ? api.career.getRecommendations().catch(() => [] as CareerMatch[]) : Promise.resolve([] as CareerMatch[]),
+    ]);
+    const matches: { [careerId: string]: number } = {};
+    recommendations.forEach((m) => {
+      matches[m.career_id] = m.match_percentage;
+    });
+    return { careers, matches };
   }, [user]);
+  const { data, loading, error, reload } = useApiData(fetchExplorer, "Failed to load careers.");
+  const careers = data?.careers ?? [];
+  const matches = data?.matches ?? {};
 
-  const loadCareers = async () => {
-    setLoading(true);
-    try {
-      const [careersList, savedMatches] = await Promise.allSettled([
-        api.career.list(),
-        api.career.getRecommendations(),
-      ]);
-
-      if (careersList.status === "fulfilled") {
-        setCareers(careersList.value);
-      }
-
-      if (savedMatches.status === "fulfilled" && savedMatches.value) {
-        const matchMap: { [careerId: string]: number } = {};
-        savedMatches.value.forEach((m: CareerMatch) => {
-          matchMap[m.career_id] = m.match_percentage;
-        });
-        setMatches(matchMap);
-      }
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load careers.");
-    } finally {
-      setLoading(false);
-    }
-  };
+  // Pre-fill the search from links like /careers?q=Cloud
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of the URL after hydration
+    if (q) setSearchQuery(q);
+  }, []);
 
   const matchesCategory = (c: Career, cat: string) => {
     if (cat === "All") return true;
@@ -103,7 +94,7 @@ export default function CareersExplorerPage() {
     const matchesSearch =
       c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (c.description?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false) ||
-      (c.required_skills?.some((s: any) => {
+      (c.required_skills?.some((s) => {
         const skillName = typeof s === "string" ? s : s.skill;
         return skillName?.toLowerCase().includes(searchQuery.toLowerCase());
       }) ?? false);
@@ -145,7 +136,7 @@ export default function CareersExplorerPage() {
             </div>
             <button
               onClick={demoLogin}
-              className="w-full sm:w-auto px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition-all whitespace-nowrap flex items-center justify-center gap-1.5 hover:scale-105 active:scale-95 cursor-pointer"
+              className="w-full sm:w-auto px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs shadow-sm transition-all whitespace-nowrap flex items-center justify-center gap-1.5 hover:scale-105 active:scale-95 cursor-pointer"
             >
               <span>1-Click Demo Mode</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -193,7 +184,9 @@ export default function CareersExplorerPage() {
       </div>
 
       {/* Career Cards Grid */}
-      {loading ? (
+      {error ? (
+        <ErrorState title="Couldn't load careers" message={error} onRetry={reload} />
+      ) : loading ? (
         <div className="text-center py-20">
           <div className="w-12 h-12 border-4 border-violet-500/20 border-t-violet-600 rounded-full animate-spin mx-auto mb-3" />
           <p className="text-sm text-slate-500">Loading careers from knowledge base...</p>
@@ -244,7 +237,7 @@ export default function CareersExplorerPage() {
                   {/* Skills Tags */}
                   {career.required_skills && career.required_skills.length > 0 && (
                     <div className="mt-4 flex flex-wrap gap-1.5">
-                      {career.required_skills.slice(0, 4).map((skillItem: any, idx: number) => {
+                      {career.required_skills.slice(0, 4).map((skillItem, idx) => {
                         const skillName = typeof skillItem === "string" ? skillItem : skillItem.skill;
                         return (
                           <span

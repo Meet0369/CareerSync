@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import Link from "next/link";
+import { API_BASE } from "@/lib/config";
 import { Settings, User, Palette, Sun, Moon, Activity, Server, Database, Cpu } from "lucide-react";
 
 export default function SettingsPage() {
@@ -12,7 +13,7 @@ export default function SettingsPage() {
   const [apiOnline, setApiOnline] = useState<boolean | null>(null);
 
   useEffect(() => {
-    fetch("http://localhost:8000/api/health")
+    fetch(`${API_BASE}/api/health`)
       .then((res) => setApiOnline(res.ok))
       .catch(() => setApiOnline(false));
   }, []);
@@ -20,17 +21,17 @@ export default function SettingsPage() {
   return (
     <div className="min-h-screen pt-28 pb-24 px-4 sm:px-6 max-w-4xl mx-auto space-y-10 relative">
       {/* Background Aurora Glow */}
-      <div className="absolute top-20 left-10 w-96 h-96 bg-purple-600/10 rounded-full blur-3xl pointer-events-none -z-10 animate-blob" />
+      <div className="absolute top-20 left-10 w-96 h-96 bg-violet-600/10 rounded-full blur-3xl pointer-events-none -z-10 animate-blob" />
       <div className="absolute top-60 right-10 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none -z-10 animate-blob" style={{ animationDelay: "3s" }} />
 
       {/* Header */}
       <div className="border-b border-slate-200 dark:border-white/[0.08] pb-6">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-600 dark:text-purple-300 text-xs font-semibold mb-3">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/10 border border-violet-500/20 text-violet-600 dark:text-violet-300 text-xs font-semibold mb-3">
           <Settings className="w-3.5 h-3.5" />
           <span>Platform Preferences & Diagnostics</span>
         </div>
         <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-          System <span className="bg-gradient-to-r from-purple-500 via-pink-500 to-cyan-500 bg-clip-text text-transparent">Settings</span>
+          System <span className="bg-gradient-to-r from-violet-500 via-pink-500 to-cyan-500 bg-clip-text text-transparent">Settings</span>
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
           Manage your account credentials, aesthetic preferences, and inspect local infrastructure status.
@@ -41,7 +42,7 @@ export default function SettingsPage() {
       <div className="glass-card rounded-3xl p-6 sm:p-8 shadow-xl space-y-6">
         <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-white/[0.06]">
           <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <User className="w-5 h-5 text-purple-500" />
+            <User className="w-5 h-5 text-violet-500" />
             <span>Student Credentials & Session</span>
           </h2>
           {user?.is_demo && (
@@ -71,7 +72,7 @@ export default function SettingsPage() {
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-1">
                 Account Level
               </span>
-              <span className="text-sm font-semibold text-purple-600 dark:text-purple-400">
+              <span className="text-sm font-semibold text-violet-600 dark:text-violet-400">
                 {user.is_demo ? "Demo Student Profile" : "Authenticated Student"}
               </span>
             </div>
@@ -85,7 +86,7 @@ export default function SettingsPage() {
             <>
               <Link
                 href="/assessment"
-                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs shadow-md shadow-purple-600/30 transition-all"
+                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-bold text-xs shadow-md shadow-violet-600/30 transition-all"
               >
                 Retake Assessment
               </Link>
@@ -105,7 +106,7 @@ export default function SettingsPage() {
           ) : (
             <Link
               href="/login"
-              className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold text-xs"
+              className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white font-bold text-xs"
             >
               Sign In
             </Link>

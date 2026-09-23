@@ -14,8 +14,6 @@ import {
   Zap,
   MessageSquare,
   ArrowRight,
-  TrendingUp,
-  Sparkles,
   Compass,
 } from "lucide-react";
 
@@ -34,13 +32,8 @@ function SkillGapContent() {
   const [generatingRoadmap, setGeneratingRoadmap] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    loadData();
-  }, [selectedCareerId, user]);
-
+  // Loading is switched on by whoever changes selectedCareerId (initial state or the dropdown)
   const loadData = async () => {
-    setLoading(true);
-    setError(null);
     try {
       const [gapRes, careersRes] = await Promise.allSettled([
         api.skillGap.get(selectedCareerId),
@@ -56,9 +49,7 @@ function SkillGapContent() {
       if (gapRes.status === "fulfilled" && gapRes.value && gapRes.value.length > 0) {
         setSummaries(gapRes.value);
         setIsGuestPreview(false);
-        if (!selectedCareerId && gapRes.value.length > 0) {
-          setSelectedCareerId(gapRes.value[0].career_id);
-        }
+        setError(null);
       } else {
         // Unauthenticated or No Assessment: Synthesize rich Industry Benchmark Preview!
         setIsGuestPreview(true);
@@ -66,11 +57,8 @@ function SkillGapContent() {
           careersList.find((c) => c.id === selectedCareerId) || careersList[0];
 
         if (targetCareer) {
-          if (!selectedCareerId) {
-            setSelectedCareerId(targetCareer.id);
-          }
           const synthesizedGaps: SkillGapItem[] = (targetCareer.required_skills || []).map(
-            (s: any, idx: number) => {
+            (s, idx) => {
               const skillName = typeof s === "string" ? s : s.skill;
               const reqLevel = typeof s === "string" ? 80 : s.level || 80;
               const priority = reqLevel >= 85 ? "Critical" : reqLevel >= 75 ? "High" : "Medium";
@@ -112,16 +100,23 @@ function SkillGapContent() {
     }
   };
 
+  useEffect(() => {
+    // State updates in loadData all happen after its awaits; refetch when the role or user changes
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedCareerId, user]);
+
   const currentSummary = summaries.find((s) => s.career_id === selectedCareerId) || summaries[0];
 
   const handleGenerateRoadmap = async () => {
     if (!currentSummary) return;
+    if (!user) {
+      router.push("/login?redirect=/skill-gap");
+      return;
+    }
     setGeneratingRoadmap(true);
     try {
-      if (!user) {
-        // Activate demo login seamlessly for immediate access
-        await demoLogin();
-      }
       await api.roadmap.generate(currentSummary.career_id);
       router.push("/roadmap");
     } catch (err: unknown) {
@@ -195,7 +190,10 @@ function SkillGapContent() {
           </label>
           <select
             value={currentSummary?.career_id || selectedCareerId || ""}
-            onChange={(e) => setSelectedCareerId(e.target.value)}
+            onChange={(e) => {
+              setLoading(true);
+              setSelectedCareerId(e.target.value);
+            }}
             className="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-900 text-sm font-semibold text-slate-900 dark:text-white shadow-sm focus:outline-none focus:ring-2 focus:ring-violet-500 transition-all cursor-pointer min-w-[220px]"
           >
             {allCareers.map((c) => (
@@ -226,7 +224,7 @@ function SkillGapContent() {
           <div className="flex items-center gap-2.5 w-full sm:w-auto flex-shrink-0">
             <button
               onClick={demoLogin}
-              className="w-full sm:w-auto px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition-all whitespace-nowrap cursor-pointer hover:scale-105 active:scale-95 flex items-center justify-center gap-1.5"
+              className="w-full sm:w-auto px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold shadow-sm transition-all whitespace-nowrap cursor-pointer hover:scale-105 active:scale-95 flex items-center justify-center gap-1.5"
             >
               <span>1-Click Demo Profile</span>
               <ArrowRight className="w-3.5 h-3.5" />

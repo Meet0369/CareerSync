@@ -1,7 +1,6 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import MentorPage from "@/app/mentor/page";
-
+// Old URL for the AI mentor; kept so existing links keep working
 export default function ChatPage() {
-  return <MentorPage />;
+  redirect("/mentor");
 }
