@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useState } from "react";
-import { Settings, Sun, Moon, LogOut } from "lucide-react";
+import { Settings, Sun, Moon, LogOut, UserPlus } from "lucide-react";
 
 import Logo from "@/components/common/Logo";
 
@@ -88,6 +88,7 @@ export default function Navbar() {
               <div className="flex items-center gap-2">
                 <Link
                   href="/profile"
+                  title={`Signed in as ${user.email}`}
                   className="flex items-center gap-2 p-1.5 pr-3 rounded-xl hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-all duration-200"
                 >
                   <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-violet-600 to-blue-600 text-white flex items-center justify-center text-xs font-black shadow-sm shadow-violet-500/20">
@@ -106,6 +107,18 @@ export default function Navbar() {
                 >
                   <Settings className="w-4 h-4" />
                 </Link>
+
+                {/* Each tab keeps its own session, so a second account opens in a new tab */}
+                <a
+                  href="/login"
+                  target="_blank"
+                  rel="noopener"
+                  className="p-2 rounded-xl text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-all hidden sm:flex items-center justify-center"
+                  title="Use another account in a new tab"
+                  aria-label="Use another account in a new tab"
+                >
+                  <UserPlus className="w-4 h-4" />
+                </a>
 
                 <button
                   onClick={logout}
@@ -188,6 +201,15 @@ export default function Navbar() {
                   >
                     Settings
                   </Link>
+                  <a
+                    href="/login"
+                    target="_blank"
+                    rel="noopener"
+                    onClick={() => setMobileOpen(false)}
+                    className="px-3 py-1.5 rounded-lg text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                  >
+                    Add account
+                  </a>
                 </div>
                 <button
                   onClick={() => {

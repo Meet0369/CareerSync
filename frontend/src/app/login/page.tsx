@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
@@ -8,9 +8,11 @@ import Logo from "@/components/common/Logo";
 import AuthShowcase from "@/components/auth/AuthShowcase";
 import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
 import { getPostLoginRedirect } from "@/lib/config";
+import { consumeExpiredFlag } from "@/lib/session";
 import {
   Sparkles,
   AlertCircle,
+  Info,
   Eye,
   EyeOff,
   CheckCircle2,
@@ -22,7 +24,7 @@ import {
 
 export default function LoginPage() {
   const router = useRouter();
-  const { login, demoLogin } = useAuth();
+  const { user, login, demoLogin } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -32,6 +34,13 @@ export default function LoginPage() {
   const [demoLoading, setDemoLoading] = useState(false);
 
   const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [sessionExpired, setSessionExpired] = useState(false);
+
+  // Explain the redirect when this tab's session ran out (the flag lives in sessionStorage)
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (consumeExpiredFlag()) setSessionExpired(true);
+  }, []);
 
   // Client validation
   const [emailTouched, setEmailTouched] = useState(false);
@@ -54,7 +63,7 @@ export default function LoginPage() {
 
     setLoading(true);
     try {
-      await login(email, password);
+      await login(email, password, rememberMe);
       router.push(getPostLoginRedirect());
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Invalid credentials. Please check your email and password.");
@@ -118,9 +127,26 @@ export default function LoginPage() {
               </p>
             </div>
 
+            {sessionExpired && !error && (
+              <div role="status" className="mb-5 p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-amber-800 dark:text-amber-300 text-xs sm:text-sm flex items-start gap-2.5">
+                <Info className="w-4 h-4 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                <span>Your session expired. Please sign in again to continue.</span>
+              </div>
+            )}
+
+            {user && (
+              <div role="status" className="mb-5 p-3.5 rounded-2xl bg-violet-500/10 border border-violet-500/20 text-violet-800 dark:text-violet-200 text-xs sm:text-sm flex items-start gap-2.5">
+                <Info className="w-4 h-4 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                <span>
+                  This tab is signed in as <strong>{user.email}</strong>. Signing in below switches only this tab to
+                  another account; your other tabs stay as they are.
+                </span>
+              </div>
+            )}
+
             {/* Error Banner */}
             {error && (
-              <div className="mb-5 p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs sm:text-sm flex items-start gap-2.5 animate-fade-in">
+              <div role="alert" className="mb-5 p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs sm:text-sm flex items-start gap-2.5 animate-fade-in">
                 <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>

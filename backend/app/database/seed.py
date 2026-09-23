@@ -58,6 +58,11 @@ def seed_database(db: Session):
             db.add(Skill(name=skill_data["name"], category=skill_data["category"]))
         else:
             existing_skills_map[skill_data["name"]].category = skill_data["category"]
+    # Skills dropped from the catalog stay on students' profiles but leave the picker ("other" is hidden)
+    catalog_names = {s["name"] for s in ALL_SKILLS}
+    for name, skill in existing_skills_map.items():
+        if name not in catalog_names:
+            skill.category = "other"
     db.flush()
 
     # Seed / Update interests

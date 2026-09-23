@@ -11,6 +11,7 @@ from app.services.auth_service import hash_password, verify_password, create_acc
 from app.services.google_auth import verify_google_identity, GoogleAuthError
 from app.config import get_settings
 from app.middleware.rate_limit import auth_rate_limit
+from app.middleware.auth import get_current_user
 
 settings = get_settings()
 
@@ -34,8 +35,8 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(user)
 
-    # Create empty profile
-    profile = StudentProfile(user_id=user.id)
+    # Start the profile with what the student already told us, so the assessment doesn't ask again
+    profile = StudentProfile(user_id=user.id, education_level=req.education_level)
     db.add(profile)
     db.commit()
 
@@ -52,11 +53,17 @@ def login(req: LoginRequest, db: Session = Depends(get_db)):
     if not user or not verify_password(req.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid email or password")
 
-    token = create_access_token(user.id)
+    token = create_access_token(user.id, remember=req.remember)
     return AuthResponse(
         access_token=token,
         user=UserResponse.model_validate(user),
     )
+
+
+@router.get("/me", response_model=UserResponse)
+def me(user: User = Depends(get_current_user)):
+    """The account behind the current token; the frontend uses it to confirm a stored session is still valid."""
+    return user
 
 
 @router.post("/demo", response_model=AuthResponse)
@@ -73,7 +80,7 @@ def demo_login(db: Session = Depends(get_db)):
             name="Atmiya Patel",
             email=demo_email,
             password_hash=hash_password(uuid.uuid4().hex),
-            education_level="Undergraduate",
+            education_level="Undergraduate (BCA)",
             is_demo=True,
         )
         db.add(user)
@@ -84,7 +91,7 @@ def demo_login(db: Session = Depends(get_db)):
         profile = StudentProfile(
             user_id=user.id,
             age=20,
-            education_level="Undergraduate",
+            education_level="Undergraduate (BCA)",
             stream="BCA",
             academic_summary="Currently pursuing BCA with strong interest in technology and AI",
             location="Gujarat, India",

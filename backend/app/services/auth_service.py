@@ -22,8 +22,10 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
         return False
 
 
-def create_access_token(user_id: str) -> str:
-    expire = datetime.now(timezone.utc) + timedelta(minutes=settings.JWT_EXPIRATION_MINUTES)
+def create_access_token(user_id: str, remember: bool = False) -> str:
+    """Short-lived token by default; `remember` keeps the student signed in for JWT_REMEMBER_ME_DAYS."""
+    lifetime = timedelta(days=settings.JWT_REMEMBER_ME_DAYS) if remember else timedelta(minutes=settings.JWT_EXPIRATION_MINUTES)
+    expire = datetime.now(timezone.utc) + lifetime
     payload = {"sub": user_id, "exp": expire}
     return jwt.encode(payload, settings.JWT_SECRET, algorithm=settings.JWT_ALGORITHM)
 

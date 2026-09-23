@@ -14,8 +14,10 @@ import type {
   RoadmapStep,
   ChatMessage,
   DashboardData,
+  User,
 } from "@/types";
 import { API_BASE } from "@/lib/config";
+import { getTabToken } from "@/lib/session";
 
 /* ─── Helpers ─── */
 export class ApiError extends Error {
@@ -28,9 +30,10 @@ export class ApiError extends Error {
 /** Fired when the backend rejects the stored token; AuthContext listens and signs the user out. */
 export const AUTH_EXPIRED_EVENT = "careersync:auth-expired";
 
+/** Each tab sends its own account's token, so tabs signed in as different students stay separate. */
 function getToken(): string | null {
   if (typeof window === "undefined") return null;
-  return localStorage.getItem("token");
+  return getTabToken();
 }
 
 function extractDetail(data: unknown, status: number): string {
@@ -75,7 +78,9 @@ async function apiFetch<T>(
 
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    if (res.status === 401 && token && typeof window !== "undefined") {
+    // A wrong password while switching accounts is a 401 too, but it says nothing about this tab's session
+    const isSignInAttempt = path.startsWith("/api/auth/") && path !== "/api/auth/me";
+    if (res.status === 401 && token && !isSignInAttempt && typeof window !== "undefined") {
       window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
       throw new ApiError("Your session has expired. Please sign in again.", 401);
     }
@@ -93,8 +98,10 @@ export const api = {
     register: (data: { name: string; email: string; password: string; education_level?: string }) =>
       apiFetch<AuthResponse>("/api/auth/register", { method: "POST", body: JSON.stringify(data) }),
 
-    login: (data: { email: string; password: string }) =>
+    login: (data: { email: string; password: string; remember?: boolean }) =>
       apiFetch<AuthResponse>("/api/auth/login", { method: "POST", body: JSON.stringify(data) }),
+
+    me: () => apiFetch<User>("/api/auth/me"),
 
     demo: () =>
       apiFetch<AuthResponse>("/api/auth/demo", { method: "POST" }),

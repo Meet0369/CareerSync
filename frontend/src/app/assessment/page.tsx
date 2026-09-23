@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { api } from "@/services/api";
+import EducationSelect from "@/components/common/EducationSelect";
 import type { SkillOption, InterestOption } from "@/types";
 import {
   GraduationCap,
@@ -22,45 +23,44 @@ import {
   ClipboardCheck,
 } from "lucide-react";
 
-const SKILL_CATEGORIES: Record<string, string[]> = {
-  "All": [],
-  "Web & Systems": [
-    "Next.js & React", "TypeScript", "JavaScript", "Responsive UI & Tailwind",
-    "State Management (Redux/Zustand)", "RESTful & GraphQL APIs", "WebSockets & Real-time",
-    "Web Development", "Programming", "Python", "FastAPI & Django", "Node.js & Express",
-    "Go & Rust Systems", "Microservices Architecture", "Data Structures & Algorithms", "Git",
-  ],
-  "AI & Data": [
-    "Machine Learning", "LLMs & Prompt Engineering", "RAG Architectures",
-    "PyTorch & Deep Learning", "Natural Language Processing", "Computer Vision",
-    "MLOps & Model Deployment", "Data Analysis", "Statistics", "Mathematics",
-    "Databases", "SQL", "PostgreSQL & Relational DBs", "MongoDB & NoSQL",
-    "Redis In-Memory Caching", "Vector Databases (Pinecone/Milvus)",
-    "Kafka & Event Streaming", "Data Modeling & ETL",
-  ],
-  "Cloud & DevOps": [
-    "Cloud Computing", "AWS / GCP Cloud Architecture", "Docker & Containerization",
-    "Kubernetes Orchestration", "CI/CD Automation", "Terraform (IaC)",
-    "Linux Administration", "DevOps",
-  ],
-  "Cybersecurity": [
-    "Security", "Networking", "Ethical Hacking & Pen Testing",
-    "Zero Trust Architecture", "Network Security & Firewalls",
-    "SIEM & Threat Hunting", "Cryptography & Encryption", "Vulnerability Assessment",
-  ],
-  "Product & Design": [
-    "Design", "Figma & Design Systems", "Wireframing & Prototyping",
-    "User Research & Usability", "Product Strategy & Roadmapping",
-    "Agile & Scrum Methodologies", "Product Analytics & A/B Testing",
-  ],
-  "Core & Soft": [
-    "Problem Solving", "Communication", "Technical Communication",
-    "Cross-Functional Leadership", "Critical Thinking",
-    "Financial Modeling", "Business Acumen", "Research",
-  ],
+/** Display names for the backend's skill categories, in the order the tabs appear. */
+const SKILL_CATEGORY_LABELS: Record<string, string> = {
+  web_and_systems: "Software & Web",
+  ai_and_data: "Data & AI",
+  cloud_and_devops: "Cloud & DevOps",
+  cybersecurity: "Cybersecurity",
+  product_and_design: "Product & UX",
+  business_and_management: "Business & Management",
+  finance_and_accounting: "Finance & Accounting",
+  marketing_and_sales: "Marketing & Sales",
+  creative_and_media: "Creative & Media",
+  engineering_and_science: "Engineering & Science",
+  healthcare: "Healthcare",
+  law_and_humanities: "Law, Humanities & Education",
+  hospitality_and_services: "Hospitality & Services",
+  core_and_soft: "Soft Skills",
 };
 
-const ALL_SKILLS_FALLBACK = Object.values(SKILL_CATEGORIES).flat().filter(Boolean);
+// Used only if the skill catalog can't be loaded from the server
+const FALLBACK_SKILLS: Record<string, string[]> = {
+  web_and_systems: ["Programming", "Python", "JavaScript", "Java", "C / C++", "HTML & CSS", "Web Development", "Git"],
+  ai_and_data: ["Data Analysis", "SQL", "Excel & Spreadsheets", "Statistics", "Mathematics", "Machine Learning"],
+  cloud_and_devops: ["Cloud Computing", "Linux Administration", "DevOps"],
+  cybersecurity: ["Security", "Networking"],
+  product_and_design: ["Design", "User Research & Usability"],
+  business_and_management: ["Business Acumen", "Project Management", "Entrepreneurship"],
+  finance_and_accounting: ["Financial Modeling", "Accounting & Bookkeeping", "Financial Analysis"],
+  marketing_and_sales: ["Digital Marketing", "Content Writing & Copywriting", "Sales & Business Development"],
+  creative_and_media: ["Graphic Design", "Video Editing", "Creative Writing"],
+  engineering_and_science: ["AutoCAD & CAD Drafting", "Electronics & Circuit Design", "Physics", "Chemistry", "Biology & Life Sciences"],
+  healthcare: ["Patient Care", "Psychology & Counselling", "Public Health"],
+  law_and_humanities: ["Legal Research & Drafting", "Economics", "Teaching & Tutoring"],
+  hospitality_and_services: ["Hospitality Management", "Event Management"],
+  core_and_soft: ["Problem Solving", "Communication", "Teamwork & Collaboration", "Leadership", "Critical Thinking", "Research"],
+};
+
+// The API accepts at most this many skills per assessment
+const MAX_SKILLS = 60;
 
 const ALL_INTERESTS_FALLBACK = [
   "Artificial Intelligence & Generative AI",
@@ -104,6 +104,7 @@ export default function AssessmentPage() {
 
   // Step 1: Academic Profile
   const [educationLevel, setEducationLevel] = useState("");
+  const [educationFromAccount, setEducationFromAccount] = useState(false);
   const [stream, setStream] = useState("");
   const [location, setLocation] = useState("");
   const [academicSummary, setAcademicSummary] = useState("");
@@ -112,6 +113,8 @@ export default function AssessmentPage() {
   // Step 2: Skills
   const [selectedSkills, setSelectedSkills] = useState<{ [skill: string]: string }>({});
   const [skillCategoryFilter, setSkillCategoryFilter] = useState("All");
+  const [skillSearch, setSkillSearch] = useState("");
+  const [customSkill, setCustomSkill] = useState("");
 
   // Step 3: Interests
   const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
@@ -164,9 +167,14 @@ export default function AssessmentPage() {
         const desired = answers.goals?.desired_field;
         if (desired) setGoals((g) => ({ ...g, desired_field: desired }));
       }
+      // Education was already given at sign-up; reuse it instead of asking again
+      const knownEducation = (profile.status === "fulfilled" && profile.value?.education_level) || user.education_level;
+      if (knownEducation) {
+        setEducationLevel(knownEducation);
+        setEducationFromAccount(true);
+      }
       if (profile.status === "fulfilled" && profile.value) {
         const p = profile.value;
-        if (p.education_level) setEducationLevel(p.education_level);
         if (p.stream) setStream(p.stream);
         if (p.location) setLocation(p.location);
         if (p.academic_summary) setAcademicSummary(p.academic_summary);
@@ -223,14 +231,15 @@ export default function AssessmentPage() {
   const validateStep = (step: number): string | null => {
     switch (step) {
       case 1: {
-        if (!educationLevel) return "Please select your current level of education.";
+        if (!educationLevel.trim()) return "Please select your current level of education, or choose Other and type it.";
         const complete = subjects.filter((s) => s.subject.trim() && s.percentage !== null);
         if (complete.length === 0) return "Add at least one subject with its score.";
         if (subjects.some((s) => s.subject.trim() && s.percentage === null)) return "Enter a score for each subject you've listed.";
         return null;
       }
       case 2:
-        return Object.keys(selectedSkills).length < 3 ? "Select at least 3 skills and set your level for each." : null;
+        if (Object.keys(selectedSkills).length < 3) return "Select at least 3 skills and set your level for each.";
+        return Object.keys(selectedSkills).length > MAX_SKILLS ? `Pick your strongest ${MAX_SKILLS} skills at most.` : null;
       case 3:
         return selectedInterests.length < 2 ? "Pick at least 2 interests." : null;
       case 4:
@@ -353,6 +362,9 @@ export default function AssessmentPage() {
         },
       });
 
+      // Score every career against the new answers so /results reflects this assessment
+      await api.career.recommend();
+
       router.push("/results");
     } catch (err: unknown) {
       setAnalyzing(false);
@@ -360,13 +372,37 @@ export default function AssessmentPage() {
     }
   };
 
-  const allSkillNames = availableSkills.length > 0
-    ? availableSkills.map((s) => s.name)
-    : ALL_SKILLS_FALLBACK;
+  const skillGroups: Record<string, string[]> =
+    availableSkills.length > 0
+      ? availableSkills.reduce<Record<string, string[]>>((groups, skill) => {
+          const key = skill.category && SKILL_CATEGORY_LABELS[skill.category] ? skill.category : "core_and_soft";
+          (groups[key] ||= []).push(skill.name);
+          return groups;
+        }, {})
+      : FALLBACK_SKILLS;
+  const skillCategoryKeys = Object.keys(SKILL_CATEGORY_LABELS).filter((key) => skillGroups[key]?.length);
+  const catalogSkills = skillCategoryKeys.flatMap((key) => skillGroups[key]);
+  // Skills the student typed in themselves
+  const customSkills = Object.keys(selectedSkills).filter((name) => !catalogSkills.includes(name));
+  const skillQuery = skillSearch.trim().toLowerCase();
 
-  const skillsList = skillCategoryFilter === "All"
-    ? allSkillNames
-    : (SKILL_CATEGORIES[skillCategoryFilter] || []).filter((s) => allSkillNames.includes(s));
+  const skillsList = skillQuery
+    ? [...catalogSkills, ...customSkills].filter((name) => name.toLowerCase().includes(skillQuery))
+    : skillCategoryFilter === "Selected"
+    ? Object.keys(selectedSkills)
+    : skillCategoryFilter === "All"
+    ? [...customSkills, ...catalogSkills]
+    : skillGroups[skillCategoryFilter] || [];
+
+  const addCustomSkill = () => {
+    const name = customSkill.trim().replace(/\s+/g, " ");
+    if (!name) return;
+    // Reuse the catalog spelling when the typed skill already exists
+    const existing = [...catalogSkills, ...customSkills].find((s) => s.toLowerCase() === name.toLowerCase());
+    const key = existing ?? name;
+    setSelectedSkills((prev) => ({ ...prev, [key]: prev[key] ?? "beginner" }));
+    setCustomSkill("");
+  };
 
   const interestsList = availableInterests.length > 0
     ? availableInterests.map((i) => i.name)
@@ -468,32 +504,24 @@ export default function AssessmentPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-[0.15em] text-slate-600 dark:text-slate-400 mb-2">
+                <label htmlFor="assessment-education" className="block text-xs font-bold uppercase tracking-[0.15em] text-slate-600 dark:text-slate-400 mb-2">
                   Current Level of Education
                 </label>
-                <select
+                <EducationSelect
+                  id="assessment-education"
                   value={educationLevel}
-                  onChange={(e) => setEducationLevel(e.target.value)}
-                  className="w-full px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/[0.08] text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-violet-500"
-                >
-                  <option value="" disabled>Select your education level</option>
-                  <optgroup label="Undergraduate (UG) Programs">
-                    <option value="Undergraduate (B.Tech/B.E. CSE/IT)">B.Tech / B.E. (Computer Science & IT)</option>
-                    <option value="Undergraduate (B.Tech/B.E. AI & Data)">B.Tech / B.E. (AI, ML & Data Science)</option>
-                    <option value="Undergraduate (B.Tech/B.E. ECE/EE/Mech)">B.Tech / B.E. (ECE / Other Engineering)</option>
-                    <option value="Undergraduate (BCA)">BCA (Bachelor of Computer Applications)</option>
-                    <option value="Undergraduate (B.Sc CS/IT/Data)">B.Sc (Computer Science / IT / Data Science)</option>
-                    <option value="Undergraduate (B.Sc Math/Stats)">B.Sc (Mathematics / Statistics / Physics)</option>
-                    <option value="Undergraduate (B.Com/BBA Analytics)">B.Com / BBA (Business Analytics & FinTech)</option>
-                  </optgroup>
-                  <optgroup label="Postgraduate (PG) Programs">
-                    <option value="Postgraduate (M.Tech/M.E. CS/AI)">M.Tech / M.E. (Computer Science & AI)</option>
-                    <option value="Postgraduate (MCA)">MCA (Master of Computer Applications)</option>
-                    <option value="Postgraduate (M.Sc CS/Data Science)">M.Sc (Computer Science / Data Science)</option>
-                    <option value="Postgraduate (MBA Tech/Analytics)">MBA (Technology Management & Business Analytics)</option>
-                    <option value="Postgraduate (MS Computing)">MS / Postgraduate Diploma in Advanced Computing</option>
-                  </optgroup>
-                </select>
+                  onChange={(v) => {
+                    setEducationLevel(v);
+                    setEducationFromAccount(false);
+                  }}
+                  selectClassName="w-full px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/[0.08] text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-violet-500"
+                  inputClassName="w-full px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/[0.08] text-slate-900 dark:text-white text-sm placeholder-slate-400 focus:ring-2 focus:ring-violet-500"
+                />
+                {educationFromAccount && (
+                  <p className="mt-1.5 text-xs text-emerald-700 dark:text-emerald-400">
+                    Filled in from your account. Change it only if it&apos;s out of date.
+                  </p>
+                )}
               </div>
 
               <div>
@@ -676,27 +704,75 @@ export default function AssessmentPage() {
             </div>
 
             {/* Domain Category Filter Tabs */}
-            <div className="flex flex-wrap gap-2">
-              {Object.keys(SKILL_CATEGORIES).map((cat) => (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <input
+                type="search"
+                value={skillSearch}
+                onChange={(e) => setSkillSearch(e.target.value)}
+                placeholder={`Search ${catalogSkills.length}+ skills, e.g. Excel, Nursing, Video Editing`}
+                aria-label="Search skills"
+                className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/[0.08] text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:ring-2 focus:ring-violet-500"
+              />
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  addCustomSkill();
+                }}
+                className="flex gap-2"
+              >
+                <input
+                  type="text"
+                  value={customSkill}
+                  onChange={(e) => setCustomSkill(e.target.value)}
+                  maxLength={80}
+                  placeholder="Not listed? Type your own skill"
+                  aria-label="Add a skill that isn't listed"
+                  className="flex-1 min-w-0 px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/[0.08] text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:ring-2 focus:ring-violet-500"
+                />
                 <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setSkillCategoryFilter(cat)}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer border ${
-                    skillCategoryFilter === cat
-                      ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white border-transparent shadow-md shadow-violet-500/20"
-                      : "bg-white dark:bg-white/[0.03] border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:border-violet-300 dark:hover:border-white/[0.15]"
-                  }`}
+                  type="submit"
+                  disabled={!customSkill.trim()}
+                  className="px-4 py-3 rounded-xl text-sm font-bold bg-violet-600 hover:bg-violet-700 text-white disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
                 >
-                  {cat}
-                  {cat !== "All" && (
-                    <span className="ml-1.5 text-xs opacity-60">
-                      ({(SKILL_CATEGORIES[cat] || []).length})
-                    </span>
-                  )}
+                  <Plus className="w-4 h-4" aria-hidden="true" />
+                  Add
                 </button>
-              ))}
+              </form>
             </div>
+
+            {!skillQuery && (
+              <div className="flex flex-wrap gap-2" role="tablist" aria-label="Skill categories">
+                {[
+                  { key: "All", label: "All", count: catalogSkills.length + customSkills.length },
+                  { key: "Selected", label: "My skills", count: Object.keys(selectedSkills).length },
+                  ...skillCategoryKeys.map((key) => ({ key, label: SKILL_CATEGORY_LABELS[key], count: skillGroups[key].length })),
+                ].map((cat) => (
+                  <button
+                    key={cat.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={skillCategoryFilter === cat.key}
+                    onClick={() => setSkillCategoryFilter(cat.key)}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer border ${
+                      skillCategoryFilter === cat.key
+                        ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white border-transparent shadow-md shadow-violet-500/20"
+                        : "bg-white dark:bg-white/[0.03] border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:border-violet-300 dark:hover:border-white/[0.15]"
+                    }`}
+                  >
+                    {cat.label}
+                    <span className="ml-1.5 text-xs opacity-70">({cat.count})</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {skillsList.length === 0 && (
+              <p className="text-sm text-slate-600 dark:text-slate-400">
+                {skillQuery
+                  ? <>No skill matches &ldquo;{skillSearch.trim()}&rdquo;. Add it with the box above.</>
+                  : "You haven't picked any skills yet."}
+              </p>
+            )}
 
             {/* Interactive Skill Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
@@ -708,6 +784,7 @@ export default function AssessmentPage() {
                     key={skill}
                     type="button"
                     onClick={() => toggleSkillProficiency(skill)}
+                    title={skill}
                     className={`p-3.5 rounded-2xl border text-left transition-all duration-200 flex flex-col justify-between h-20 cursor-pointer ${
                       colors
                         ? `${colors.bg} ${colors.border} ${colors.text} shadow-sm`

@@ -36,7 +36,8 @@ function SkillGapContent() {
   const loadData = async () => {
     try {
       const [gapRes, careersRes] = await Promise.allSettled([
-        api.skillGap.get(selectedCareerId),
+        // Guests get the benchmark preview below, so skip the authenticated call
+        user ? api.skillGap.get(selectedCareerId) : Promise.resolve([] as SkillGapSummary[]),
         api.career.list(),
       ]);
 

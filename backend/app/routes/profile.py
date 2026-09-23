@@ -104,7 +104,8 @@ def get_student_interests(user: User = Depends(get_current_user), db: Session = 
 
 @router.get("/available-skills", response_model=List[SkillResponse])
 def get_available_skills(db: Session = Depends(get_db)):
-    return db.query(Skill).order_by(Skill.category, Skill.name).all()
+    # Skills students typed in themselves are stored as "other" and stay private to them
+    return db.query(Skill).filter(Skill.category != "other").order_by(Skill.category, Skill.name).all()
 
 
 @router.get("/available-interests", response_model=List[InterestResponse])

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import EducationSelect from "@/components/common/EducationSelect";
+import { educationLabel } from "@/lib/education";
 import { useAuth } from "@/contexts/AuthContext";
 import { api } from "@/services/api";
 import type { Profile, AcademicRecord, StudentSkill, StudentInterest } from "@/types";
@@ -207,7 +209,7 @@ export default function ProfilePage() {
               <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 font-mono">{user?.email}</p>
               <div className="flex items-center gap-2 mt-2">
                 <span className="text-xs font-semibold px-3 py-1 rounded-full bg-violet-500/10 border border-violet-500/20 text-violet-600 dark:text-violet-300">
-                  {profile?.education_level || user?.education_level || "Undergraduate"}
+                  {educationLabel(profile?.education_level || user?.education_level) || "Education not set"}
                 </span>
                 {profile?.stream && (
                   <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -426,30 +428,15 @@ export default function ProfilePage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-              Education Level (UG / PG Only)
+              Education Level
             </label>
-            <select
-              value={profile?.education_level || "Undergraduate (B.Tech/B.E. CSE/IT)"}
-              onChange={(e) => setProfile(profile ? { ...profile, education_level: e.target.value } : null)}
-              className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900/80 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500 transition-all shadow-sm"
-            >
-              <optgroup label="Undergraduate (UG) Programs">
-                <option value="Undergraduate (B.Tech/B.E. CSE/IT)">B.Tech / B.E. (Computer Science & IT)</option>
-                <option value="Undergraduate (B.Tech/B.E. AI & Data)">B.Tech / B.E. (AI, ML & Data Science)</option>
-                <option value="Undergraduate (B.Tech/B.E. ECE/EE/Mech)">B.Tech / B.E. (ECE / Other Engineering)</option>
-                <option value="Undergraduate (BCA)">BCA (Bachelor of Computer Applications)</option>
-                <option value="Undergraduate (B.Sc CS/IT/Data)">B.Sc (Computer Science / IT / Data Science)</option>
-                <option value="Undergraduate (B.Sc Math/Stats)">B.Sc (Mathematics / Statistics / Physics)</option>
-                <option value="Undergraduate (B.Com/BBA Analytics)">B.Com / BBA (Business Analytics & FinTech)</option>
-              </optgroup>
-              <optgroup label="Postgraduate (PG) Programs">
-                <option value="Postgraduate (M.Tech/M.E. CS/AI)">M.Tech / M.E. (Computer Science & AI)</option>
-                <option value="Postgraduate (MCA)">MCA (Master of Computer Applications)</option>
-                <option value="Postgraduate (M.Sc CS/Data Science)">M.Sc (Computer Science / Data Science)</option>
-                <option value="Postgraduate (MBA Tech/Analytics)">MBA (Technology Management & Business Analytics)</option>
-                <option value="Postgraduate (MS Computing)">MS / Postgraduate Diploma in Advanced Computing</option>
-              </optgroup>
-            </select>
+            <EducationSelect
+              id="profile-education"
+              value={profile?.education_level || ""}
+              onChange={(v) => setProfile(profile ? { ...profile, education_level: v } : null)}
+              selectClassName="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900/80 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500 transition-all shadow-sm"
+              inputClassName="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900/80 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500 transition-all shadow-sm"
+            />
           </div>
 
           <div>

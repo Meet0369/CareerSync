@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import Logo from "@/components/common/Logo";
 import AuthShowcase from "@/components/auth/AuthShowcase";
+import EducationSelect from "@/components/common/EducationSelect";
 import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
 import { getPostLoginRedirect } from "@/lib/config";
 import {
@@ -30,7 +31,7 @@ export default function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [educationLevel, setEducationLevel] = useState("Undergraduate (B.Tech/B.E. CSE/IT)");
+  const [educationLevel, setEducationLevel] = useState("");
   const [agreedTerms, setAgreedTerms] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -69,6 +70,11 @@ export default function RegisterPage() {
 
     if (!isEmailValid) {
       setError("Please enter a valid email address.");
+      return;
+    }
+
+    if (!educationLevel.trim()) {
+      setError("Please choose your education level, or pick Other and type your course.");
       return;
     }
 
@@ -153,7 +159,7 @@ export default function RegisterPage() {
             </div>
 
             {error && (
-              <div className="mb-4 p-3 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs sm:text-sm flex items-start gap-2.5 animate-fade-in">
+              <div role="alert" className="mb-4 p-3 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs sm:text-sm flex items-start gap-2.5 animate-fade-in">
                 <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
@@ -257,35 +263,21 @@ export default function RegisterPage() {
 
               {/* Current Education Level */}
               <div>
-                <label className="block text-xs font-bold uppercase tracking-[0.14em] text-slate-600 dark:text-slate-400 mb-1">
+                <label htmlFor="education-level" className="block text-xs font-bold uppercase tracking-[0.14em] text-slate-600 dark:text-slate-400 mb-1">
                   Education Level
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
+                  {/* Pinned to the select's height so it stays put when the "Other" text box appears */}
+                  <div className="absolute top-0 left-0 h-[42px] pl-3.5 flex items-center pointer-events-none text-slate-500">
                     <GraduationCap className="w-4 h-4" />
                   </div>
-                  <select
+                  <EducationSelect
+                    id="education-level"
                     value={educationLevel}
-                    onChange={(e) => setEducationLevel(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/[0.08] text-xs sm:text-sm text-slate-900 dark:text-white transition-all focus:outline-none focus:ring-2 focus:ring-violet-500 shadow-sm"
-                  >
-                    <optgroup label="Undergraduate (UG) Programs">
-                      <option value="Undergraduate (B.Tech/B.E. CSE/IT)">B.Tech / B.E. (Computer Science & IT)</option>
-                      <option value="Undergraduate (B.Tech/B.E. AI & Data)">B.Tech / B.E. (AI, ML & Data Science)</option>
-                      <option value="Undergraduate (B.Tech/B.E. ECE/EE/Mech)">B.Tech / B.E. (ECE / Other Engineering)</option>
-                      <option value="Undergraduate (BCA)">BCA (Bachelor of Computer Applications)</option>
-                      <option value="Undergraduate (B.Sc CS/IT/Data)">B.Sc (Computer Science / IT / Data Science)</option>
-                      <option value="Undergraduate (B.Sc Math/Stats)">B.Sc (Mathematics / Statistics / Physics)</option>
-                      <option value="Undergraduate (B.Com/BBA Analytics)">B.Com / BBA (Business Analytics & FinTech)</option>
-                    </optgroup>
-                    <optgroup label="Postgraduate (PG) Programs">
-                      <option value="Postgraduate (M.Tech/M.E. CS/AI)">M.Tech / M.E. (Computer Science & AI)</option>
-                      <option value="Postgraduate (MCA)">MCA (Master of Computer Applications)</option>
-                      <option value="Postgraduate (M.Sc CS/Data Science)">M.Sc (Computer Science / Data Science)</option>
-                      <option value="Postgraduate (MBA Tech/Analytics)">MBA (Technology Management & Business Analytics)</option>
-                      <option value="Postgraduate (MS Computing)">MS / Postgraduate Diploma in Advanced Computing</option>
-                    </optgroup>
-                  </select>
+                    onChange={setEducationLevel}
+                    selectClassName="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/[0.08] text-xs sm:text-sm text-slate-900 dark:text-white transition-all focus:outline-none focus:ring-2 focus:ring-violet-500 shadow-sm"
+                    inputClassName="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/[0.08] text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-violet-500 shadow-sm"
+                  />
                 </div>
               </div>
 

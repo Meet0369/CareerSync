@@ -304,6 +304,8 @@ export default function RoadmapPage() {
                       type="button"
                       disabled={isUpdating}
                       onClick={() => handleUpdateStepStatus(step.id, step.status)}
+                      title={isCompleted ? "Click to reset this step" : isInProgress ? "Click to mark as completed" : "Click to start this step"}
+                      aria-label={`${step.title}: ${isCompleted ? "completed, click to reset" : isInProgress ? "in progress, click to mark completed" : "not started, click to start"}`}
                       className={`px-3.5 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer ${
                         isCompleted
                           ? "bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm"

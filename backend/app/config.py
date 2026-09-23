@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     JWT_SECRET: str = DEV_JWT_SECRET
     JWT_ALGORITHM: str = "HS256"
     JWT_EXPIRATION_MINUTES: int = 1440
+    JWT_REMEMBER_ME_DAYS: int = 30
 
     # AI
     AI_API_KEY: str = ""
