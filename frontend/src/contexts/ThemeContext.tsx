@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useSyncExternalStore, type ReactNode } from "react";
 
 type Theme = "light" | "dark";
 
@@ -12,39 +12,40 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | null>(null);
 
+// The <html> class is the source of truth. THEME_INIT_SCRIPT in layout.tsx sets it
+// before first paint, so light-mode users never see a dark flash.
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function getSnapshot(): Theme {
+  return document.documentElement.classList.contains("dark") ? "dark" : "light";
+}
+
+function getServerSnapshot(): Theme {
+  return "dark";
+}
+
+function applyTheme(t: Theme) {
+  const root = document.documentElement;
+  root.classList.toggle("dark", t === "dark");
+  root.setAttribute("data-theme", t);
+  try {
+    localStorage.setItem("theme", t);
+  } catch {
+    // Storage may be unavailable (private mode); the theme still applies for this visit
+  }
+  listeners.forEach((listener) => listener());
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("dark");
+  const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
-  const applyTheme = (t: Theme) => {
-    const root = document.documentElement;
-    if (t === "dark") {
-      root.classList.add("dark");
-      root.setAttribute("data-theme", "dark");
-    } else {
-      root.classList.remove("dark");
-      root.setAttribute("data-theme", "light");
-    }
-  };
-
-  useEffect(() => {
-    const stored = localStorage.getItem("theme") as Theme | null;
-    const initial = stored || "dark";
-    setTheme(initial);
-    applyTheme(initial);
-  }, []);
-
-  const toggleTheme = () => {
-    const next = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    localStorage.setItem("theme", next);
-    applyTheme(next);
-  };
-
-  const setThemeMode = (mode: Theme) => {
-    setTheme(mode);
-    localStorage.setItem("theme", mode);
-    applyTheme(mode);
-  };
+  const toggleTheme = useCallback(() => applyTheme(getSnapshot() === "dark" ? "light" : "dark"), []);
+  const setThemeMode = useCallback((mode: Theme) => applyTheme(mode), []);
 
   return (
     <ThemeContext.Provider value={{ theme, toggleTheme, setThemeMode }}>

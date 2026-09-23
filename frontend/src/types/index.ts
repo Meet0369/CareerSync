@@ -108,6 +108,7 @@ export interface CareerMatch {
   strong_matches?: string[];
   areas_to_improve?: string[];
   score_breakdown?: Record<string, number>;
+  interest_alignment_reason?: string;
   created_at?: string;
 }
 

@@ -3,7 +3,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { User } from "@/types";
-import { api } from "@/services/api";
+import { api, AUTH_EXPIRED_EVENT } from "@/services/api";
 
 interface AuthContextType {
   user: User | null;
@@ -12,7 +12,7 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string, educationLevel?: string) => Promise<void>;
   demoLogin: () => Promise<void>;
-  googleLogin: (credentials?: { email?: string; name?: string; credential?: string; access_token?: string; avatar_url?: string }) => Promise<void>;
+  googleLogin: (credentials: { credential?: string; access_token?: string }) => Promise<void>;
   logout: () => void;
 }
 
@@ -28,6 +28,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const storedToken = localStorage.getItem("token");
     const storedUser = localStorage.getItem("user");
     if (storedToken && storedUser) {
+      // Restoring the session from storage has to happen after hydration
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setToken(storedToken);
       try {
         setUser(JSON.parse(storedUser));
@@ -60,15 +62,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     handleAuth(data);
   }, [handleAuth]);
 
-  const googleLogin = useCallback(async (credentials?: { email?: string; name?: string; credential?: string; access_token?: string; avatar_url?: string }) => {
-    try {
-      const data = await api.auth.google(credentials);
-      handleAuth(data);
-    } catch {
-      const data = await api.auth.demo();
-      handleAuth(data);
-    }
+  const googleLogin = useCallback(async (credentials: { credential?: string; access_token?: string }) => {
+    const data = await api.auth.google(credentials);
+    handleAuth(data);
   }, [handleAuth]);
+
+  // Backend rejected the stored token (expired or revoked): clear the session
+  useEffect(() => {
+    const onExpired = () => {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      setToken(null);
+      setUser(null);
+    };
+    window.addEventListener(AUTH_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired);
+  }, []);
 
   const logout = useCallback(() => {
     localStorage.removeItem("token");

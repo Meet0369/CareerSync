@@ -1,6 +1,5 @@
 import type {
   AuthResponse,
-  User,
   Profile,
   AcademicRecord,
   SkillOption,
@@ -16,13 +15,39 @@ import type {
   ChatMessage,
   DashboardData,
 } from "@/types";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+import { API_BASE } from "@/lib/config";
 
 /* ─── Helpers ─── */
+export class ApiError extends Error {
+  constructor(message: string, public status: number) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+/** Fired when the backend rejects the stored token; AuthContext listens and signs the user out. */
+export const AUTH_EXPIRED_EVENT = "careersync:auth-expired";
+
 function getToken(): string | null {
   if (typeof window === "undefined") return null;
   return localStorage.getItem("token");
+}
+
+function extractDetail(data: unknown, status: number): string {
+  const detail = (data as { detail?: unknown })?.detail;
+  if (typeof detail === "string") return detail;
+  // FastAPI validation errors: [{ loc, msg, ... }]
+  if (Array.isArray(detail) && detail.length > 0) {
+    return detail
+      .map((d: { loc?: (string | number)[]; msg?: string }) => {
+        const field = d.loc?.filter((l) => l !== "body").join(".");
+        return field ? `${field}: ${d.msg}` : d.msg;
+      })
+      .join("; ");
+  }
+  if (status === 429) return "Too many requests. Please wait a moment and try again.";
+  if (status >= 500) return "The server ran into a problem. Please try again shortly.";
+  return `Request failed (${status})`;
 }
 
 async function apiFetch<T>(
@@ -38,14 +63,23 @@ async function apiFetch<T>(
     headers["Authorization"] = `Bearer ${token}`;
   }
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers,
+    });
+  } catch {
+    throw new ApiError("Can't reach the CareerSync server. Check your connection and try again.", 0);
+  }
 
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new Error(data.detail || `API Error ${res.status}`);
+    if (res.status === 401 && token && typeof window !== "undefined") {
+      window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
+      throw new ApiError("Your session has expired. Please sign in again.", 401);
+    }
+    throw new ApiError(extractDetail(data, res.status), res.status);
   }
 
   return res.json();
@@ -63,10 +97,10 @@ export const api = {
     demo: () =>
       apiFetch<AuthResponse>("/api/auth/demo", { method: "POST" }),
 
-    google: (data?: { email?: string; name?: string; credential?: string; access_token?: string; avatar_url?: string }) =>
+    google: (data: { credential?: string; access_token?: string }) =>
       apiFetch<AuthResponse>("/api/auth/google", {
         method: "POST",
-        body: JSON.stringify(data || {}),
+        body: JSON.stringify(data),
       }),
   },
 
@@ -76,6 +110,8 @@ export const api = {
     update: (data: Partial<Profile>) =>
       apiFetch<Profile>("/api/profile", { method: "PUT", body: JSON.stringify(data) }),
     getAcademics: () => apiFetch<AcademicRecord[]>("/api/profile/academics"),
+    updateAcademics: (data: Partial<AcademicRecord>[]) =>
+      apiFetch<AcademicRecord[]>("/api/profile/academics", { method: "PUT", body: JSON.stringify(data) }),
     getSkills: () => apiFetch<StudentSkill[]>("/api/profile/skills"),
     getInterests: () => apiFetch<StudentInterest[]>("/api/profile/interests"),
     getAvailableSkills: () => apiFetch<SkillOption[]>("/api/profile/available-skills"),
@@ -136,5 +172,10 @@ export const api = {
   /* ─── Dashboard ─── */
   dashboard: {
     get: () => apiFetch<DashboardData>("/api/dashboard"),
+  },
+
+  feedback: {
+    submit: (data: { rating: number; category: string; message: string; contact_email?: string }) =>
+      apiFetch<{ id: string; created_at: string }>("/api/feedback", { method: "POST", body: JSON.stringify(data) }),
   },
 };
