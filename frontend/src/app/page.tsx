@@ -159,23 +159,41 @@ export default function HomePage() {
     <div className="relative min-h-screen overflow-x-hidden">
       {/* ─── Hero Section ─── */}
       <section className="relative min-h-[90vh] flex items-center justify-center pt-24 pb-20 overflow-hidden">
-        {/* Ambient Glow Orbs */}
-        <div className="absolute inset-0 pointer-events-none -z-10 overflow-hidden">
-          <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-blue-600/15 dark:bg-blue-600/20 rounded-full blur-[120px] animate-blob" />
-          <div className="absolute bottom-1/4 right-1/6 w-[450px] h-[450px] bg-violet-600/15 dark:bg-violet-600/20 rounded-full blur-[100px] animate-blob" style={{ animationDelay: "4s" }} />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] border border-blue-500/[0.08] dark:border-blue-500/[0.1] rounded-full animate-spin-slow" />
+
+        {/* ── Background Video ── */}
+        <video
+          src="/CareerSync-demo.mp4"
+          autoPlay
+          muted
+          loop
+          playsInline
+          className="absolute inset-0 w-full h-full object-cover -z-20 pointer-events-none"
+        />
+
+        {/* ── Dark-mode overlay: deep navy + subtle gradient ── */}
+        <div className="absolute inset-0 -z-10 pointer-events-none hidden dark:block bg-gradient-to-br from-[#02030a]/75 via-[#060818]/70 to-[#0a0520]/75" />
+
+        {/* ── Light-mode overlay: frosted white + soft blue tint ── */}
+        <div className="absolute inset-0 -z-10 pointer-events-none dark:hidden bg-gradient-to-br from-white/78 via-slate-50/72 to-blue-50/70 backdrop-blur-[1px]" />
+
+        {/* ── Ambient Glow Orbs (sit above video, below content) ── */}
+        <div className="absolute inset-0 pointer-events-none -z-[5] overflow-hidden">
+          <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-blue-600/10 dark:bg-blue-600/25 rounded-full blur-[120px] animate-blob" />
+          <div className="absolute bottom-1/4 right-1/6 w-[450px] h-[450px] bg-violet-600/10 dark:bg-violet-600/25 rounded-full blur-[100px] animate-blob" style={{ animationDelay: "4s" }} />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] border border-blue-500/[0.06] dark:border-blue-500/[0.12] rounded-full animate-spin-slow" />
         </div>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 w-full">
+        {/* ── Hero Content ── */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 w-full relative z-10">
           <div className={`max-w-3xl ${mounted ? "animate-fade-in-up" : "opacity-0"}`}>
-            {/* Pill Badge with Official Logo Icon */}
-            <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-blue-100/80 dark:bg-blue-500/10 border border-blue-300/80 dark:border-blue-500/20 text-xs font-semibold mb-8 text-blue-700 dark:text-blue-300 shadow-sm">
+            {/* Pill Badge */}
+            <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-blue-100/80 dark:bg-blue-500/10 border border-blue-300/80 dark:border-blue-500/20 text-xs font-semibold mb-8 text-blue-700 dark:text-blue-300 shadow-sm backdrop-blur-sm">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               <span>Next-Generation Career Navigation Platform</span>
             </div>
 
             {/* Headline */}
-            <h1 className="text-5xl sm:text-6xl lg:text-7xl font-black text-slate-900 dark:text-white leading-[1.02] mb-8 tracking-tight">
+            <h1 className="text-5xl sm:text-6xl lg:text-7xl font-black text-slate-900 dark:text-white leading-[1.02] mb-8 tracking-tight drop-shadow-sm">
               Find the Career
               <br />
               <span className="gradient-text-hero">
@@ -184,7 +202,7 @@ export default function HomePage() {
             </h1>
 
             {/* Subheadline */}
-            <p className="text-base sm:text-lg text-slate-600 dark:text-slate-400 max-w-2xl mb-10 leading-relaxed">
+            <p className="text-base sm:text-lg text-slate-700 dark:text-slate-300 max-w-2xl mb-10 leading-relaxed drop-shadow-sm">
               CareerSync analyzes your academic records, technical proficiencies, and personal goals to generate transparent career recommendations and a step-by-step roadmap to mastery.
             </p>
 
@@ -199,14 +217,14 @@ export default function HomePage() {
               </Link>
               <Link
                 href="/careers"
-                className="px-8 py-4 text-sm font-bold text-slate-700 dark:text-slate-300 bg-white/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] rounded-2xl hover:bg-slate-100 dark:hover:bg-white/[0.08] hover:text-slate-900 dark:hover:text-white transition-all duration-300 shadow-sm"
+                className="px-8 py-4 text-sm font-bold text-slate-700 dark:text-slate-300 bg-white/80 dark:bg-white/[0.06] border border-slate-200 dark:border-white/[0.12] rounded-2xl hover:bg-white dark:hover:bg-white/[0.12] hover:text-slate-900 dark:hover:text-white transition-all duration-300 shadow-sm backdrop-blur-sm"
               >
                 Explore Careers
               </Link>
               <button
                 onClick={handleDemo}
                 disabled={demoLoading}
-                className="px-6 py-4 text-sm font-bold text-blue-700 dark:text-cyan-400 bg-blue-50 dark:bg-cyan-500/10 border border-blue-200 dark:border-cyan-500/20 rounded-2xl hover:bg-blue-100 dark:hover:bg-cyan-500/20 transition-all duration-300 flex items-center gap-2 cursor-pointer shadow-sm"
+                className="px-6 py-4 text-sm font-bold text-blue-700 dark:text-cyan-400 bg-blue-50/90 dark:bg-cyan-500/10 border border-blue-200 dark:border-cyan-500/20 rounded-2xl hover:bg-blue-100 dark:hover:bg-cyan-500/20 transition-all duration-300 flex items-center gap-2 cursor-pointer shadow-sm backdrop-blur-sm"
               >
                 <Sparkles className="w-4 h-4" />
                 <span>{demoLoading ? "Loading Profile..." : "Try Demo Profile"}</span>
@@ -215,6 +233,7 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
 
       {/* ─── Stats Section ─── */}
       <section className="relative py-14 border-y border-slate-200/80 dark:border-white/[0.08] bg-slate-100/50 dark:bg-[#07080d]">
