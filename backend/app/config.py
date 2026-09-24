@@ -19,14 +19,28 @@ class Settings(BaseSettings):
     # AI
     AI_API_KEY: str = ""
     AI_MODEL: str = "gemini-2.0-flash"
+    # Claude (Anthropic) mentor: used first when a key is set; get one at console.anthropic.com
+    ANTHROPIC_API_KEY: str = ""
+    CLAUDE_MODEL: str = "claude-opus-5"
 
-    # Google OAuth — must match NEXT_PUBLIC_GOOGLE_CLIENT_ID on the frontend
+    # Google OAuth ï¿½ must match NEXT_PUBLIC_GOOGLE_CLIENT_ID on the frontend
     GOOGLE_CLIENT_ID: str = DEFAULT_GOOGLE_CLIENT_ID
 
     # App
     APP_ENV: str = "development"
     ENABLE_DEMO_LOGIN: bool = True
     CORS_ORIGINS: str = "http://localhost:3000"
+    # Public address of the website, used in password-reset links
+    FRONTEND_URL: str = "http://localhost:3000"
+
+    # Outgoing email (password resets). Leave SMTP_HOST empty to skip sending: in development the
+    # reset link is then shown on screen and written to the server log instead.
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM: str = "CareerSync <no-reply@careersync.app>"
+    PASSWORD_RESET_MINUTES: int = 30
 
     # Recommendation weights (configurable)
     WEIGHT_SKILL: float = 0.40

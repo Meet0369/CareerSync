@@ -167,7 +167,7 @@ function SkillGapContent() {
   const readinessScore = Math.round(currentSummary?.overall_readiness || 0);
 
   return (
-    <div className="min-h-screen pt-24 pb-24 px-4 sm:px-6 max-w-7xl mx-auto relative transition-colors duration-300">
+    <div className="min-h-screen pt-10 pb-24 px-4 sm:px-6 max-w-7xl mx-auto relative transition-colors duration-300">
       {/* Header section */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8 pb-8 border-b border-slate-200/80 dark:border-white/[0.08]">
         <div>
@@ -566,7 +566,7 @@ export default function SkillGapPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen pt-32 text-center text-slate-500 flex flex-col items-center justify-center">
+        <div className="min-h-screen pt-16 text-center text-slate-500 flex flex-col items-center justify-center">
           <div className="w-10 h-10 border-4 border-violet-500/20 border-t-violet-600 rounded-full animate-spin mb-4" />
           <span>Loading Competency Benchmark Engine...</span>
         </div>

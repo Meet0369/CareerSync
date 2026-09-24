@@ -13,6 +13,7 @@ const FOOTER_COLUMNS: { title: string; links: { href: string; label: string }[] 
       { href: "/results", label: "My Recommendations" },
       { href: "/skill-gap", label: "Skill Gap Analysis" },
       { href: "/roadmap", label: "Learning Roadmaps" },
+      { href: "/resume", label: "Resume Builder" },
       { href: "/mentor", label: "AI Career Mentor" },
       { href: "/careers", label: "Explore Careers" },
     ],
@@ -51,7 +52,7 @@ export default function Footer() {
   }
 
   return (
-    <footer className="relative bg-slate-50 dark:bg-[#07080d] border-t border-slate-200 dark:border-white/[0.08] transition-colors duration-300">
+    <footer className="relative bg-white/55 dark:bg-[#07080d]/90 backdrop-blur-xl border-t border-indigo-100/80 dark:border-white/[0.08] transition-colors duration-300">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-14">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8">
           <div className="sm:col-span-2 lg:col-span-5 space-y-4">

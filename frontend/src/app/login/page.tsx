@@ -20,7 +20,6 @@ import {
   Lock,
   Mail,
   ArrowRight,
-  X,
 } from "lucide-react";
 
 export default function LoginPage() {
@@ -34,7 +33,6 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [demoLoading, setDemoLoading] = useState(false);
 
-  const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [sessionExpired, setSessionExpired] = useState(false);
 
   // Explain the redirect when this tab's session ran out (the flag lives in sessionStorage)
@@ -93,7 +91,7 @@ export default function LoginPage() {
   });
 
   return (
-    <div className="min-h-screen pt-20 pb-16 flex items-center justify-center px-4 sm:px-6 relative overflow-hidden">
+    <div className="min-h-screen pt-8 pb-16 flex items-center justify-center px-4 sm:px-6 relative overflow-hidden">
       {/* Dynamic Background Glow Orbs */}
       <div className="absolute inset-0 -z-10 pointer-events-none">
         <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-blue-600/10 rounded-full blur-[120px] animate-blob" />
@@ -242,15 +240,12 @@ export default function LoginPage() {
                   <label className="text-xs font-bold uppercase tracking-[0.14em] text-slate-600 dark:text-slate-400">
                     Password
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowForgotPassword(true);
-                    }}
-                    className="text-xs font-semibold text-violet-600 dark:text-violet-400 hover:underline cursor-pointer"
+                  <Link
+                    href="/forgot-password"
+                    className="text-xs font-semibold text-violet-600 dark:text-violet-400 hover:underline"
                   >
                     Forgot password?
-                  </button>
+                  </Link>
                 </div>
 
                 <div className="relative">
@@ -354,47 +349,6 @@ export default function LoginPage() {
         </div>
       </div>
 
-      {/* Forgot password: no email reset backend yet, so point to support */}
-      {showForgotPassword && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md animate-fade-in">
-          <div role="dialog" aria-modal="true" aria-labelledby="forgot-title" className="relative w-full max-w-md bg-white dark:bg-[#111422] rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-white/[0.1] animate-scale-in">
-            <button
-              onClick={() => setShowForgotPassword(false)}
-              aria-label="Close"
-              className="absolute top-5 right-5 p-1.5 rounded-full text-slate-500 hover:text-slate-700 dark:hover:text-white transition-colors cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-
-            <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-4">
-              <Lock className="w-5 h-5" />
-            </div>
-
-            <h3 id="forgot-title" className="text-xl font-bold text-slate-900 dark:text-white">
-              Forgot your password?
-            </h3>
-            <p className="text-sm text-slate-600 dark:text-slate-400 mt-2 leading-relaxed">
-              Email password reset isn&apos;t available yet. If you signed up with Google, use{" "}
-              <strong>Continue with Google</strong>. Otherwise, send us a message and we&apos;ll help you get back in.
-            </p>
-            <div className="mt-5 flex flex-col sm:flex-row gap-2">
-              <Link
-                href="/feedback"
-                className="flex-1 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold text-sm text-center"
-              >
-                Contact support
-              </Link>
-              <button
-                type="button"
-                onClick={() => setShowForgotPassword(false)}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-white/[0.1] text-slate-700 dark:text-slate-200 font-bold text-sm"
-              >
-                Back to sign in
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
     </div>
   );

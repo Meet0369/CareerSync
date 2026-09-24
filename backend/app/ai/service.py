@@ -30,6 +30,14 @@ def get_ai_service() -> AIServiceBase:
     from app.config import get_settings
     settings = get_settings()
 
+    # Claude first when its key is set, then Gemini, then the built-in mentor
+    if settings.ANTHROPIC_API_KEY:
+        try:
+            from app.ai.claude import ClaudeAIService
+            return ClaudeAIService(api_key=settings.ANTHROPIC_API_KEY, model=settings.CLAUDE_MODEL)
+        except Exception:
+            pass
+
     if settings.AI_API_KEY:
         try:
             from app.ai.gemini import GeminiAIService

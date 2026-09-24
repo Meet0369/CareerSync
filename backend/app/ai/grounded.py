@@ -41,8 +41,18 @@ def _format_resource(r: Dict) -> str:
     return f"• [{r.get('title', 'Resource')}]({r.get('url', '')}){provider}"
 
 
-def answer_from_data(message: str, ctx: Dict) -> Optional[str]:
+def _repeat_count(message: str, history: Optional[List[Dict]]) -> int:
+    """How many times this exact question was already asked, so repeats get a fresh angle."""
+    norm = re.sub(r"[^a-z0-9 ]", "", message.lower()).strip()
+    return sum(
+        1 for m in history or []
+        if m.get("role") == "user" and re.sub(r"[^a-z0-9 ]", "", m.get("message", "").lower()).strip() == norm
+    )
+
+
+def answer_from_data(message: str, ctx: Dict, history: Optional[List[Dict]] = None) -> Optional[str]:
     msg = message.lower()
+    repeat = _repeat_count(message, history)
     catalog: Dict[str, Dict] = ctx.get("career_catalog") or {}
     first = (ctx.get("name") or "there").split()[0]
     career = _career_in_message(msg, catalog) or ctx.get("target_career") or ""
@@ -61,6 +71,17 @@ def answer_from_data(message: str, ctx: Dict) -> Optional[str]:
             lines.append("### Skills that keep you valuable")
             lines += [f"• {s}" for s in o["future_proof_skills"]]
             lines.append("")
+        stages = info.get("progression") or []
+        if stages:
+            lines.append("### Where the career leads")
+            lines += [f"• {p['stage']}: **{p['title']}**" for p in stages]
+            lines.append("")
+        if info.get("salary"):
+            lines += [f"**Typical pay in India:** {info['salary']} a year.", ""]
+        from app.ai.jobs import format_job_links  # local import keeps this module dependency-light
+        lines.append("### Openings today")
+        lines += format_job_links(career)
+        lines.append("")
         lines.append("These are informed estimates, not guarantees. The best protection is to keep learning and keep building real projects.")
         return "\n".join(lines)
 
@@ -74,7 +95,10 @@ def answer_from_data(message: str, ctx: Dict) -> Optional[str]:
             lines += ["", "Start with the first one and finish it before opening the next. Depth beats collecting courses."]
             return "\n".join(lines)
         steps = info.get("roadmap") or []
-        resources = [(s["title"], r) for s in steps for r in (s.get("resources") or [])][:6]
+        every = [(s["title"], r) for s in steps for r in (s.get("resources") or [])]
+        # Asked again: move on to the next set of resources instead of repeating the same six
+        start = (repeat * 6) % len(every) if every else 0
+        resources = (every[start:] + every[:start])[:6]
         if resources:
             lines = [f"### Learning resources for {career}", "Hand-picked, in the order you'd use them:", ""]
             lines += [f"{_format_resource(r)} (for *{step}*)" for step, r in resources]
@@ -102,8 +126,17 @@ def answer_from_data(message: str, ctx: Dict) -> Optional[str]:
             f"### Your focus now: step {current['number']}, {current['title']}",
             current.get("description", ""),
         ]
-        if current.get("weekly_plan"):
-            lines += ["", "**This week:**"] + [f"• {w}" for w in current["weekly_plan"][:2]]
+        plan = current.get("weekly_plan") or []
+        if repeat and plan:
+            # Asked again: look further ahead and point at the proof project and courses
+            lines += ["", "**Coming up after that:**"] + [f"• {w}" for w in plan[2:] or plan]
+            if current.get("milestone_project"):
+                lines += ["", f"**Milestone to finish this step:** {current['milestone_project']}"]
+            if current.get("resources"):
+                lines += ["", "**Best places to learn it:**"] + [_format_resource(r) for r in current["resources"]]
+            return "\n".join(lines)
+        if plan:
+            lines += ["", "**This week:**"] + [f"• {w}" for w in plan[:2]]
         if current.get("checkpoint"):
             lines += ["", f"**You're ready to move on when:** {current['checkpoint']}"]
         if current.get("coach_tip"):

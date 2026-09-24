@@ -19,7 +19,7 @@ export default function SettingsPage() {
   }, []);
 
   return (
-    <div className="min-h-screen pt-28 pb-24 px-4 sm:px-6 max-w-4xl mx-auto space-y-10 relative">
+    <div className="min-h-screen pt-12 pb-24 px-4 sm:px-6 max-w-4xl mx-auto space-y-10 relative">
       {/* Background Aurora Glow */}
       <div className="absolute top-20 left-10 w-96 h-96 bg-violet-600/10 rounded-full blur-3xl pointer-events-none -z-10 animate-blob" />
       <div className="absolute top-60 right-10 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none -z-10 animate-blob" style={{ animationDelay: "3s" }} />

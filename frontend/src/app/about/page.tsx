@@ -30,7 +30,7 @@ export default function AboutPage() {
   ];
 
   return (
-    <div className="min-h-screen pt-28 pb-20 px-4 sm:px-6 max-w-5xl mx-auto space-y-12">
+    <div className="min-h-screen pt-12 pb-20 px-4 sm:px-6 max-w-5xl mx-auto space-y-12">
       {/* Header */}
       <div className="text-center max-w-3xl mx-auto animate-fade-in-up">
         <span className="text-xs font-black uppercase tracking-[0.25em] px-4 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400 inline-block">

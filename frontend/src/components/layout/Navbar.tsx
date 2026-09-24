@@ -35,7 +35,7 @@ export default function Navbar() {
   const links = user ? authLinks : publicLinks;
 
   return (
-    <nav aria-label="Main" className="fixed top-0 left-0 right-0 z-50 bg-white/85 dark:bg-[#0a0c14]/85 backdrop-blur-2xl border-b border-slate-200/80 dark:border-white/[0.08] transition-colors duration-300">
+    <nav aria-label="Main" className="fixed top-0 left-0 right-0 z-50 bg-white/75 dark:bg-[#0a0c14]/80 backdrop-blur-2xl border-b border-indigo-100/80 dark:border-white/[0.08] shadow-[0_1px_12px_-4px_rgba(79,70,229,0.12)] dark:shadow-none transition-colors duration-300">
       {/* Subtle top glow line */}
       <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-violet-500/40 to-transparent" />
 

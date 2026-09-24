@@ -55,9 +55,22 @@ def _build_student_context(db: Session, user: User) -> dict:
     target_career = top_careers[0] if top_careers else ""
     target_id = match_query[0][1].id if match_query else None
 
-    # Everything the mentor may cite: outlook, curated roadmap and courses for each career
+    # Everything the mentor may cite for each career: outlook, roadmap and courses, pay, stages, entry routes
     career_catalog = {
-        c.name: {"outlook": c.future_outlook, "roadmap": c.roadmap_template}
+        c.name: {
+            "outlook": c.future_outlook,
+            "roadmap": c.roadmap_template,
+            "field": c.field,
+            "category": c.category,
+            "description": c.description,
+            "salary": c.average_salary_range,
+            "progression": c.career_progression,
+            "education": c.education_requirements,
+            "responsibilities": c.responsibilities,
+            "related": c.related_careers,
+            "required_skills": c.required_skills,
+            "projects": c.projects,
+        }
         for c in db.query(Career).all()
     }
 
@@ -98,6 +111,18 @@ def _build_student_context(db: Session, user: User) -> dict:
         "target_career": target_career,
         "goals": profile.long_term_goals if profile else "",
     }
+
+
+@router.get("/status")
+def mentor_status(user: User = Depends(get_current_user)):
+    """Which engine answers the mentor: a real model (Claude or Gemini) or the built-in mentor."""
+    service = get_ai_service()
+    kind = type(service).__name__
+    if kind == "ClaudeAIService":
+        return {"provider": "claude", "model": service.model, "live_search": True}
+    if kind == "GeminiAIService":
+        return {"provider": "gemini", "model": getattr(service, "model_name", None), "live_search": False}
+    return {"provider": "built-in", "model": None, "live_search": False}
 
 
 @router.post("/chat", response_model=ChatMessageResponse, dependencies=[Depends(ai_rate_limit)])

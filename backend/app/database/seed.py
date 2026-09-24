@@ -1,6 +1,6 @@
 """Database seeding — Populates skills, interests, and career knowledge base."""
 
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 from app.models import Skill, Interest, Career, CareerMatch, SkillGap, Roadmap
@@ -12,7 +12,7 @@ except ImportError:  # extras are optional
     CAREER_EXTRAS = {}
 
 # Columns added after the first release. create_all() never alters existing tables,
-# so add them here (Postgres "IF NOT EXISTS" makes this safe to run on every start).
+# so add them here (only missing columns are added, so this is safe to run on every start).
 _ADDED_COLUMNS = [
     ("careers", "future_outlook", "JSON"),
     ("careers", "career_progression", "JSON"),
@@ -23,9 +23,15 @@ _ADDED_COLUMNS = [
 
 
 def ensure_schema(engine: Engine) -> None:
+    # Check existing columns first: SQLite has no "ADD COLUMN IF NOT EXISTS"
+    existing = {table: {c["name"] for c in inspect(engine).get_columns(table)} for table in {t for t, _, _ in _ADDED_COLUMNS}}
     with engine.begin() as conn:
         for table, column, col_type in _ADDED_COLUMNS:
-            conn.execute(text(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {column} {col_type}"))
+            if column not in existing[table]:
+                conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {col_type}"))
+        if engine.dialect.name == "postgresql":
+            # stream grew from VARCHAR(100) to TEXT so several streams fit; a no-op once applied
+            conn.execute(text("ALTER TABLE student_profiles ALTER COLUMN stream TYPE TEXT"))
 
 
 def _career_fields(career_data: dict) -> dict:

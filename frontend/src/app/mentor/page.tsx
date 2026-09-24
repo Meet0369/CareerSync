@@ -7,15 +7,23 @@ import type { ChatMessage } from "@/types";
 import FormattedMessage from "@/components/ui/FormattedMessage";
 import { Check, Compass, Copy, Lightbulb, RotateCcw, Send, SquarePen, User } from "lucide-react";
 
-// Answered from the student's own roadmap, gaps and career data first
+// Starter questions; the mentor answers from the student's own profile, matches and roadmap
 const QUICK_PROMPTS = [
+  "What jobs can I apply for, and where?",
+  "What is the future of my top career?",
   "What should I work on next?",
   "What are my biggest skill gaps?",
+  "How much can I earn in this career?",
+  "How do I prepare for interviews?",
   "Which courses should I take?",
-  "What is the future of my top career?",
-  "Suggest 2 portfolio projects for me",
-  "How do I prepare for internships?",
+  "Compare my top two career matches",
 ];
+
+const ENGINE_LABEL: Record<string, string> = {
+  claude: "Claude AI · live web search",
+  gemini: "Gemini AI",
+  "built-in": "Built-in mentor",
+};
 
 
 export default function MentorPage() {
@@ -49,7 +57,7 @@ export default function MentorPage() {
       {
         id: "welcome",
         role: "assistant",
-        message: `Hello ${firstName}! I am your CareerSync Navigator.\n\nI know your academic profile, skills, interests, and target careers. Ask me anything about choosing careers, building projects, closing skill gaps, or preparing for interviews!${note}`,
+        message: `Hi ${firstName}! I'm your CareerSync mentor.\n\nI know your programme, skills, interests, matches and roadmap. Ask me anything: where to find jobs and internships (with direct links), what your career looks like in 8–10 years, pay, exams, interviews, or what to study this week.${note}`,
         timestamp: new Date().toISOString(),
       },
     ];
@@ -62,6 +70,14 @@ export default function MentorPage() {
         setTimeout(() => scrollToBottom("auto"), 50);
       });
   }, [user?.name]);
+
+  const [engine, setEngine] = useState<string | null>(null);
+  useEffect(() => {
+    api.chat
+      .status()
+      .then((s) => setEngine(s.provider))
+      .catch(() => setEngine(null));
+  }, []);
 
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const handleCopy = async (msg: ChatMessage) => {
@@ -162,6 +178,18 @@ export default function MentorPage() {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">AI Career Mentor</h1>
+              {engine && (
+                <span
+                  title={engine === "built-in" ? "Add an ANTHROPIC_API_KEY on the server to switch to Claude AI" : undefined}
+                  className={`hidden sm:inline-flex px-2 py-0.5 rounded-full text-[0.7rem] font-bold border ${
+                    engine === "built-in"
+                      ? "bg-slate-100 dark:bg-white/[0.06] border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300"
+                      : "bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/25 text-emerald-700 dark:text-emerald-300"
+                  }`}
+                >
+                  {ENGINE_LABEL[engine] ?? engine}
+                </span>
+              )}
             </div>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
               Knows your skills, gaps, matches and roadmap progress

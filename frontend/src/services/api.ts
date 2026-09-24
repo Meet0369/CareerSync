@@ -15,6 +15,9 @@ import type {
   ChatMessage,
   DashboardData,
   User,
+  ResumeData,
+  ResumeEnvelope,
+  ApplyLinkGroup,
 } from "@/types";
 import { API_BASE } from "@/lib/config";
 import { getTabToken } from "@/lib/session";
@@ -111,6 +114,56 @@ export const api = {
         method: "POST",
         body: JSON.stringify(data),
       }),
+
+    forgotPassword: (email: string) =>
+      apiFetch<{ message: string; dev_reset_link?: string | null }>("/api/auth/forgot-password", {
+        method: "POST",
+        body: JSON.stringify({ email }),
+      }),
+
+    resetPassword: (token: string, password: string) =>
+      apiFetch<{ message: string }>("/api/auth/reset-password", {
+        method: "POST",
+        body: JSON.stringify({ token, password }),
+      }),
+  },
+
+  /* ─── Resume builder ─── */
+  resume: {
+    get: () => apiFetch<ResumeEnvelope>("/api/resume"),
+    save: (data: ResumeData) => apiFetch<ResumeEnvelope>("/api/resume", { method: "PUT", body: JSON.stringify(data) }),
+    rebuild: () => apiFetch<ResumeEnvelope>("/api/resume/rebuild", { method: "POST" }),
+    applyLinks: (location: string) =>
+      apiFetch<{ career: string | null; location?: string; groups: ApplyLinkGroup[] }>(
+        `/api/resume/apply-links?location=${encodeURIComponent(location)}`
+      ),
+    /** Downloads the resume as Word or PDF, exactly as currently edited */
+    download: async (data: ResumeData, format: "docx" | "pdf") => {
+      const token = getToken();
+      let res: Response;
+      try {
+        res = await fetch(`${API_BASE}/api/resume/export?format=${format}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+          body: JSON.stringify(data),
+        });
+      } catch {
+        throw new ApiError("Can't reach the CareerSync server. Check your connection and try again.", 0);
+      }
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new ApiError(extractDetail(body, res.status), res.status);
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${data.full_name.replace(/[^A-Za-z0-9]+/g, "_") || "Resume"}_Resume.${format}`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    },
   },
 
   /* ─── Profile ─── */
@@ -180,6 +233,9 @@ export const api = {
     getHistory: (limit = 50) =>
       apiFetch<ChatMessage[]>(`/api/ai/history?limit=${limit}`),
     clearHistory: () => apiFetch<void>("/api/ai/history", { method: "DELETE" }),
+    /** Which engine answers: a real model (Claude/Gemini) or the built-in mentor */
+    status: () =>
+      apiFetch<{ provider: "claude" | "gemini" | "built-in"; model: string | null; live_search: boolean }>("/api/ai/status"),
   },
 
   /* ─── Dashboard ─── */

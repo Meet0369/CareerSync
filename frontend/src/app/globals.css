@@ -2,10 +2,10 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Fonts come from next/font in layout.tsx (--font-inter, --font-space-grotesk) */
+/* Fonts come from next/font in layout.tsx: Plus Jakarta Sans (body) and Bricolage Grotesque (headings) */
 @theme inline {
-  --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-heading: var(--font-space-grotesk), var(--font-inter), system-ui, sans-serif;
+  --font-sans: var(--font-body-face), system-ui, sans-serif;
+  --font-heading: var(--font-display-face), var(--font-body-face), system-ui, sans-serif;
 }
 
 /* ─── Light Mode Defaults (:root) ─── */
@@ -17,20 +17,20 @@
   --accent-orange: 24 94% 50%;
   --accent-emerald: 160 84% 35%;
 
-  --bg-body: #f8fafc;
+  --bg-body: #f3f2fb;
   --text-body: #0f172a;
   --text-muted: #64748b;
 
-  --bg-card: rgba(255, 255, 255, 0.85);
-  --border-card: rgba(15, 23, 42, 0.08);
+  --bg-card: rgba(255, 255, 255, 0.82);
+  --border-card: rgba(99, 102, 241, 0.12);
   --border-glow: 250 89% 62%;
-  --card-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05), 0 2px 6px -1px rgba(0, 0, 0, 0.02);
+  --card-shadow: 0 6px 24px -6px rgba(79, 70, 229, 0.1), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
   --card-shadow-hover: 0 16px 32px -4px rgba(124, 58, 237, 0.12), 0 4px 12px -2px rgba(0, 0, 0, 0.05);
 
   --aurora-1: rgba(167, 139, 250, 0.15);
   --aurora-2: rgba(56, 189, 248, 0.12);
 
-  --font-body: var(--font-inter), system-ui, sans-serif;
+  --font-body: var(--font-body-face), system-ui, sans-serif;
 }
 
 /* ─── Dark Mode Overrides (.dark) ─── */
@@ -67,6 +67,93 @@ body {
   min-height: 100vh;
 }
 
+/* ─── App background ───
+   Light: "lavender mist", a soft lavender-to-ice-blue wash so white cards stand out instead of
+   sitting on flat white. Dark: deep navy with a faint violet lift. */
+.app-bg {
+  background-color: #f3f2fb;
+  background-image: linear-gradient(180deg, #f5f3fd 0%, #f1f4fc 45%, #eef5fb 100%);
+  background-attachment: fixed;
+}
+.dark .app-bg {
+  background-color: #0a0c14;
+  background-image: linear-gradient(180deg, #0b0c17 0%, #0a0c14 50%, #090b13 100%);
+}
+
+/* Side shading: soft colour at the page edges plus a faint dot texture that fades toward the centre.
+   Fixed behind everything, so empty areas feel finished without drawing attention. */
+.app-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(38rem 32rem at -8% 18%, rgba(139, 92, 246, 0.13), transparent 70%),
+    radial-gradient(34rem 30rem at 108% 32%, rgba(14, 165, 233, 0.11), transparent 70%),
+    radial-gradient(40rem 26rem at 50% 115%, rgba(236, 72, 153, 0.06), transparent 70%);
+}
+.app-ambient::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(79, 70, 229, 0.16) 1px, transparent 1px);
+  background-size: 22px 22px;
+  /* dots only near the left and right edges */
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, transparent 16%, transparent 84%, #000 100%);
+  mask-image: linear-gradient(90deg, #000 0%, transparent 16%, transparent 84%, #000 100%);
+  opacity: 0.55;
+}
+.dark .app-ambient {
+  background:
+    radial-gradient(38rem 32rem at -8% 18%, rgba(124, 58, 237, 0.16), transparent 70%),
+    radial-gradient(34rem 30rem at 108% 32%, rgba(6, 182, 212, 0.11), transparent 70%),
+    radial-gradient(40rem 26rem at 50% 115%, rgba(236, 72, 153, 0.06), transparent 70%);
+}
+.dark .app-ambient::before {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+  opacity: 0.6;
+}
+@media (max-width: 640px) {
+  /* Phones have little side space; keep only the colour wash */
+  .app-ambient::before {
+    display: none;
+  }
+}
+
+/* ─── Page transitions ─── */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.page-enter {
+  animation: page-enter 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Consistent, quick feedback on everything clickable. In the base layer so any component's own
+   transition-* / active:scale-* utilities still win. */
+@layer base {
+  a,
+  button,
+  [role="button"],
+  input,
+  select,
+  textarea {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate, scale;
+    transition-duration: 0.2s;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  button:not(:disabled):active,
+  [role="button"]:active {
+    scale: 0.98;
+  }
+}
+
 /* ─── Premium Scrollbar ─── */
 ::-webkit-scrollbar {
   width: 6px;
@@ -85,10 +172,69 @@ body {
   background: linear-gradient(180deg, #9333ea, #0891b2);
 }
 
-/* ─── Heading Font ─── */
-h1, h2, h3, h4 {
-  font-family: var(--font-space-grotesk), var(--font-inter), system-ui, sans-serif;
-  letter-spacing: -0.015em;
+/* ─── Typography ───
+   Headings: Bricolage Grotesque, tight tracking and balanced line breaks (no lonely last word).
+   Body: Plus Jakarta Sans with comfortable leading and "pretty" wrapping for paragraphs.
+   In the base layer so any utility class on an element still wins. */
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-optical-sizing: auto;
+  }
+  body {
+    line-height: 1.6;
+    font-feature-settings: "ss01", "cv11";
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+    font-optical-sizing: auto;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+  h1 {
+    letter-spacing: -0.035em;
+    line-height: 1.05;
+  }
+  h2 {
+    letter-spacing: -0.028em;
+  }
+  p, li, dd, blockquote {
+    text-wrap: pretty;
+  }
+  /* Scores, percentages and money line up in tables and stat cards */
+  table, dd, [class*="tabular"] {
+    font-variant-numeric: tabular-nums;
+  }
+  strong, b {
+    font-weight: 700;
+  }
+  ::placeholder {
+    letter-spacing: 0;
+  }
+}
+
+/* Signature highlight: a soft marker stroke under key words (use on a <span>) */
+.text-highlight {
+  background-image: linear-gradient(120deg, rgba(167, 139, 250, 0.45), rgba(34, 211, 238, 0.4));
+  background-repeat: no-repeat;
+  background-size: 100% 0.38em;
+  background-position: 0 88%;
+  padding: 0 0.08em;
+  border-radius: 0.1em;
+}
+.dark .text-highlight {
+  background-image: linear-gradient(120deg, rgba(139, 92, 246, 0.55), rgba(6, 182, 212, 0.45));
+}
+
+/* Small uppercase labels ("STEP 1 OF 6", section eyebrows) read better slightly bolder in the new face */
+.tracking-\[0\.2em\],
+.tracking-\[0\.15em\],
+.tracking-\[0\.14em\],
+.tracking-\[0\.12em\] {
+  font-feature-settings: "ss01";
 }
 
 /* ─── Keyframe Animations ─── */

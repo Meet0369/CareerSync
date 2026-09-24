@@ -58,7 +58,7 @@ export default function CareerDetailPage({ params }: { params: Promise<{ id: str
 
   if (error || !career) {
     return (
-      <div className="min-h-screen pt-32 pb-24 px-4 text-center flex flex-col items-center justify-center">
+      <div className="min-h-screen pt-16 pb-24 px-4 text-center flex flex-col items-center justify-center">
         <div className="max-w-md mx-auto p-10 rounded-3xl bg-white/80 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.08] shadow-xl">
           <div className="w-16 h-16 rounded-2xl bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto mb-4 border border-rose-200 dark:border-rose-500/20">
             <Search className="w-8 h-8" />
@@ -298,7 +298,7 @@ export default function CareerDetailPage({ params }: { params: Promise<{ id: str
                   </div>
                   <p className="text-sm text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">{step.description}</p>
                   {step.resources && step.resources.length > 0 && (
-                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                    <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                       {step.resources.slice(0, 2).map((res) => (
                         <ResourceLink key={res.url} resource={res} />
                       ))}

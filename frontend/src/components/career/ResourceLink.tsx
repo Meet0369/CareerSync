@@ -24,7 +24,7 @@ export default function ResourceLink({ resource }: { resource: LearningResource 
       href={resource.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="group flex items-start gap-3 p-3 rounded-xl bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.08] hover:border-violet-400 dark:hover:border-violet-500/50 transition-colors"
+      className="group min-w-0 flex items-start gap-3 p-3 rounded-xl bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.08] hover:border-violet-400 dark:hover:border-violet-500/50 transition-colors"
     >
       <span className="w-8 h-8 rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-300 flex items-center justify-center flex-shrink-0">
         <Icon className="w-4 h-4" aria-hidden="true" />

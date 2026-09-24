@@ -16,6 +16,7 @@ import {
   Check,
   Lightbulb,
   Compass,
+  FileText,
 } from "lucide-react";
 
 export default function DashboardPage() {
@@ -87,6 +88,14 @@ export default function DashboardPage() {
             >
               <Search className="w-4 h-4" />
               <span>Explore Careers</span>
+            </Link>
+
+            <Link
+              href="/resume"
+              className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold text-sm transition-all flex items-center gap-2"
+            >
+              <FileText className="w-4 h-4" aria-hidden="true" />
+              <span>Resume Builder</span>
             </Link>
           </div>
         </div>

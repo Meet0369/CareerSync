@@ -7,6 +7,7 @@ import { api } from "@/services/api";
 import EducationSelect from "@/components/common/EducationSelect";
 import { educationLabel } from "@/lib/education";
 import { trackForProgramme } from "@/lib/programmes";
+import { splitStreams, subjectsForStream } from "@/lib/streamSubjects";
 import type { SkillOption, InterestOption } from "@/types";
 import {
   GraduationCap,
@@ -318,15 +319,63 @@ export default function AssessmentPage() {
 
   // Suggestions follow the programme chosen at registration (or edited in step 1)
   const track = trackForProgramme(educationLevel);
-  const addSuggestedSubject = (name: string) => {
-    if (subjects.some((row) => row.subject.trim().toLowerCase() === name.toLowerCase())) return;
-    const emptyIdx = subjects.findIndex((row) => !row.subject.trim());
-    if (emptyIdx >= 0) {
-      setSubjects(subjects.map((row, i) => (i === emptyIdx ? { ...row, subject: name } : row)));
-    } else {
-      setSubjects([...subjects, { ...emptySubject(), subject: name }]);
+  const chosenStreams = splitStreams(stream);
+  const hasSubject = (rows: SubjectRow[], name: string) =>
+    rows.some((row) => row.subject.trim().toLowerCase() === name.toLowerCase());
+
+  /** Adds subjects as rows (filling empty rows first), skipping ones already listed. */
+  const withSubjects = (rows: SubjectRow[], names: string[]): SubjectRow[] => {
+    const next = [...rows];
+    for (const name of names) {
+      if (hasSubject(next, name)) continue;
+      const emptyIdx = next.findIndex((row) => !row.subject.trim());
+      if (emptyIdx >= 0) next[emptyIdx] = { ...next[emptyIdx], subject: name };
+      else next.push({ ...emptySubject(), subject: name });
     }
+    return next;
   };
+
+  const addSuggestedSubject = (name: string) => {
+    if (hasSubject(subjects, name)) {
+      // Tapping a chosen chip again removes that subject
+      const next = subjects.filter((row) => row.subject.trim().toLowerCase() !== name.toLowerCase());
+      setSubjects(next.length > 0 ? next : [emptySubject()]);
+      return;
+    }
+    setSubjects(withSubjects(subjects, [name]));
+  };
+
+  /**
+   * Sets the stream(s) and keeps subjects in step: a newly chosen stream adds its core subjects;
+   * a removed stream takes away the subjects it added, unless the student already scored them.
+   */
+  const updateStreams = (nextValue: string) => {
+    const before = splitStreams(stream).map((s) => s.toLowerCase());
+    const after = splitStreams(nextValue);
+    const afterLower = after.map((s) => s.toLowerCase());
+    const added = after.filter((s) => !before.includes(s.toLowerCase()));
+    const removed = splitStreams(stream).filter((s) => !afterLower.includes(s.toLowerCase()));
+
+    const stillWanted = new Set(after.flatMap(subjectsForStream).map((s) => s.toLowerCase()));
+    const dropNames = new Set(
+      removed.flatMap(subjectsForStream).map((s) => s.toLowerCase()).filter((s) => !stillWanted.has(s))
+    );
+    let rows = subjects.filter((row) => !(dropNames.has(row.subject.trim().toLowerCase()) && row.percentage === null));
+    rows = withSubjects(rows, added.flatMap(subjectsForStream));
+    setSubjects(rows.length > 0 ? rows : [emptySubject()]);
+    setStream(nextValue);
+  };
+
+  const toggleStream = (item: string) => {
+    const has = chosenStreams.some((s) => s.toLowerCase() === item.toLowerCase());
+    const next = has ? chosenStreams.filter((s) => s.toLowerCase() !== item.toLowerCase()) : [...chosenStreams, item];
+    updateStreams(next.join(", "));
+  };
+
+  // Subject chips: those of the chosen streams first, then the programme's common subjects
+  const suggestedSubjects = Array.from(
+    new Map([...chosenStreams.flatMap(subjectsForStream), ...(track?.subjects ?? [])].map((s) => [s.toLowerCase(), s])).values()
+  );
 
   const handleAddSubject = () => {
     setSubjects([...subjects, emptySubject()]);
@@ -379,7 +428,9 @@ export default function AssessmentPage() {
   };
 
   const handleRemoveSubject = (idx: number) => {
-    setSubjects(subjects.filter((_, i) => i !== idx));
+    const next = subjects.filter((_, i) => i !== idx);
+    // Always keep one row to type into
+    setSubjects(next.length > 0 ? next : [emptySubject()]);
   };
 
   const toggleSkillProficiency = (skillName: string) => {
@@ -497,9 +548,10 @@ export default function AssessmentPage() {
   const skillsList = skillQuery
     ? [...catalogSkills, ...customSkills].filter((name) => name.toLowerCase().includes(skillQuery))
     : activeSkillTab === "Suggested"
-    ? suggestedSkills
+    ? [...customSkills, ...suggestedSkills]
     : activeSkillTab === "Selected"
-    ? Object.keys(selectedSkills)
+    ? // Skills the student added themselves come first, then the rest they picked
+      [...customSkills, ...Object.keys(selectedSkills).filter((name) => !customSkills.includes(name))]
     : activeSkillTab === "All"
     ? [...customSkills, ...catalogSkills]
     : skillGroups[activeSkillTab] || [];
@@ -512,6 +564,9 @@ export default function AssessmentPage() {
     const key = existing ?? name;
     setSelectedSkills((prev) => ({ ...prev, [key]: prev[key] ?? "beginner" }));
     setCustomSkill("");
+    // Show it straight away among the student's own skills
+    setSkillSearch("");
+    setSkillCategoryFilter("Selected");
   };
 
   const allInterests = availableInterests.length > 0
@@ -528,7 +583,7 @@ export default function AssessmentPage() {
   };
 
   return (
-    <div className="min-h-screen pt-24 pb-20 px-4 sm:px-6 max-w-5xl mx-auto transition-colors duration-300">
+    <div className="min-h-screen pt-10 pb-20 px-4 sm:px-6 max-w-5xl mx-auto transition-colors duration-300">
       {/* Page Header */}
       <div className="text-center mb-10 animate-fade-in-up">
         <span className="text-xs font-bold uppercase tracking-[0.2em] px-4 py-1.5 rounded-full bg-violet-100 dark:bg-violet-500/15 border border-violet-200 dark:border-violet-500/20 text-violet-700 dark:text-violet-300 inline-block">
@@ -650,17 +705,43 @@ export default function AssessmentPage() {
                 <input
                   type="text"
                   value={stream}
-                  onChange={(e) => setStream(e.target.value)}
+                  onChange={(e) => updateStreams(e.target.value)}
+                  maxLength={500}
+                  aria-describedby="stream-hint"
                   placeholder={track ? `e.g. ${track.streams.slice(0, 2).join(", ")}` : "e.g. Accounting, Nursing, Mechanical, Psychology"}
                   className="w-full px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/[0.08] text-slate-900 dark:text-white placeholder-slate-400 text-sm focus:ring-2 focus:ring-violet-500"
                 />
+                <p id="stream-hint" className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+                  Choose one or more. Separate your own with commas; each stream adds its core subjects below.
+                </p>
                 {track && (
-                  <SuggestionChips
-                    label="Suggested:"
-                    items={track.streams}
-                    onPick={setStream}
-                    isChosen={(item) => stream.trim().toLowerCase() === item.toLowerCase()}
-                  />
+                  <>
+                    <SuggestionChips
+                      label="Suggested:"
+                      items={track.streams}
+                      onPick={toggleStream}
+                      isChosen={(item) => chosenStreams.some((s) => s.toLowerCase() === item.toLowerCase())}
+                    />
+                    {(() => {
+                      const allChosen = track.streams.every((s) => chosenStreams.some((c) => c.toLowerCase() === s.toLowerCase()));
+                      return (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateStreams(
+                              (allChosen
+                                ? chosenStreams.filter((c) => !track.streams.some((s) => s.toLowerCase() === c.toLowerCase()))
+                                : [...chosenStreams, ...track.streams.filter((s) => !chosenStreams.some((c) => c.toLowerCase() === s.toLowerCase()))]
+                              ).join(", ")
+                            )
+                          }
+                          className="mt-2 text-xs font-bold text-violet-700 dark:text-violet-300 hover:underline cursor-pointer"
+                        >
+                          {allChosen ? "Clear all" : "Select all"}
+                        </button>
+                      );
+                    })()}
+                  </>
                 )}
               </div>
             </div>
@@ -686,13 +767,13 @@ export default function AssessmentPage() {
                 </button>
               </div>
 
-              {track && (
+              {suggestedSubjects.length > 0 && (
                 <div className="mb-3 -mt-1">
                   <SuggestionChips
-                    label={`Common in ${track.label}:`}
-                    items={track.subjects}
+                    label={chosenStreams.length > 0 ? "Subjects for your stream:" : `Common in ${track?.label}:`}
+                    items={suggestedSubjects}
                     onPick={addSuggestedSubject}
-                    isChosen={(item) => subjects.some((row) => row.subject.trim().toLowerCase() === item.toLowerCase())}
+                    isChosen={(item) => hasSubject(subjects, item)}
                   />
                 </div>
               )}
@@ -790,14 +871,15 @@ export default function AssessmentPage() {
                         <span>Strong</span>
                       </label>
 
-                      {subjects.length > 1 && (
+                      {(subjects.length > 1 || s.subject.trim() !== "" || s.percentage !== null) && (
                         <button
                           type="button"
                           onClick={() => handleRemoveSubject(idx)}
-                          className="text-slate-500 hover:text-rose-500 text-sm ml-1 transition-colors p-1"
+                          className="text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-lg text-sm ml-1 transition-colors p-1.5"
                           title="Remove subject"
+                          aria-label={`Remove ${s.subject.trim() || `subject ${idx + 1}`}`}
                         >
-                          <X className="w-3.5 h-3.5" />
+                          <X className="w-4 h-4" />
                         </button>
                       )}
                     </div>
@@ -948,7 +1030,14 @@ export default function AssessmentPage() {
                         : "bg-slate-50/70 dark:bg-white/[0.02] border-slate-200 dark:border-white/[0.06] text-slate-600 dark:text-slate-400 hover:border-violet-300 dark:hover:border-white/[0.15] hover:bg-slate-100 dark:hover:bg-white/[0.04]"
                     }`}
                   >
-                    <span className="font-bold text-xs sm:text-sm line-clamp-1">{skill}</span>
+                    <span className="flex items-center gap-1.5 min-w-0">
+                      <span className="font-bold text-xs sm:text-sm line-clamp-1">{skill}</span>
+                      {customSkills.includes(skill) && (
+                        <span className="flex-shrink-0 px-1.5 py-0.5 rounded-md bg-amber-100 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 text-[0.65rem] font-bold uppercase tracking-wide">
+                          Your skill
+                        </span>
+                      )}
+                    </span>
                     <span className="text-xs font-black uppercase tracking-wider flex items-center gap-1">
                       {level ? (
                         <>

@@ -21,6 +21,8 @@ import {
   Flag,
   ArrowRight,
   Compass,
+  FileText,
+  Trophy,
 } from "lucide-react";
 
 export default function RoadmapPage() {
@@ -183,6 +185,30 @@ export default function RoadmapPage() {
           </div>
         </div>
       </div>
+
+      {/* Resume builder: celebrated once every stage is done, otherwise a quiet preview link */}
+      {activeRoadmap && activeRoadmap.steps.length > 0 && activeRoadmap.steps.every((s) => s.status === "completed") ? (
+        <div className="mb-8 p-5 sm:p-6 rounded-3xl bg-gradient-to-r from-emerald-500 to-cyan-500 text-white shadow-lg shadow-emerald-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-fade-in-up">
+          <div className="flex gap-3">
+            <Trophy className="w-7 h-7 flex-shrink-0" aria-hidden="true" />
+            <div>
+              <p className="text-lg font-black">Roadmap complete. Congratulations!</p>
+              <p className="text-sm text-emerald-50">
+                Every stage, skill and project you finished is ready to go on your resume. Build it, download it as PDF or Word, and start applying.
+              </p>
+            </div>
+          </div>
+          <Link href="/resume" className="px-5 py-3 rounded-xl bg-white text-emerald-700 font-bold text-sm whitespace-nowrap flex items-center gap-2 hover:bg-emerald-50">
+            <FileText className="w-4 h-4" aria-hidden="true" /> Build my resume
+          </Link>
+        </div>
+      ) : activeRoadmap ? (
+        <div className="mb-6 flex justify-end">
+          <Link href="/resume" className="text-sm font-semibold text-violet-700 dark:text-violet-300 hover:underline flex items-center gap-1.5">
+            <FileText className="w-4 h-4" aria-hidden="true" /> Preview your resume
+          </Link>
+        </div>
+      ) : null}
 
       {activeRoadmap?.summary && (
         <div className="mb-8 p-5 sm:p-6 rounded-3xl bg-violet-50 dark:bg-violet-500/[0.07] border border-violet-200 dark:border-violet-500/20 flex gap-4">

@@ -167,7 +167,7 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen pt-32 pb-24 px-4 text-center flex flex-col items-center justify-center">
+      <div className="min-h-screen pt-16 pb-24 px-4 text-center flex flex-col items-center justify-center">
         <div className="max-w-md mx-auto p-10 rounded-3xl glass-card border border-slate-200/80 dark:border-white/[0.08] shadow-2xl">
           <div className="relative w-14 h-14 mx-auto mb-6">
             <div className="absolute inset-0 rounded-full border-4 border-violet-500/20 animate-ping" />
@@ -183,7 +183,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="min-h-screen pt-28 pb-24 px-4 sm:px-6 max-w-5xl mx-auto space-y-10 relative">
+    <div className="min-h-screen pt-12 pb-24 px-4 sm:px-6 max-w-5xl mx-auto space-y-10 relative">
       {/* Background Aurora Orbs */}
       <div className="absolute top-20 left-10 w-96 h-96 bg-violet-600/10 rounded-full blur-3xl pointer-events-none -z-10 animate-blob" />
       <div className="absolute top-60 right-10 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none -z-10 animate-blob" style={{ animationDelay: "3s" }} />

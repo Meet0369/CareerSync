@@ -44,7 +44,7 @@ class UserResponse(BaseModel):
 class ProfileUpdate(BaseModel):
     age: Optional[int] = Field(None, ge=10, le=100)
     education_level: Optional[str] = Field(None, max_length=120)
-    stream: Optional[str] = Field(None, max_length=120)
+    stream: Optional[str] = Field(None, max_length=500)  # comma-separated when several are chosen
     academic_summary: Optional[str] = Field(None, max_length=2000)
     location: Optional[str] = Field(None, max_length=120)
     preferred_work_style: Optional[str] = Field(None, max_length=40)
@@ -158,7 +158,8 @@ class AssessmentInterest(BaseModel):
 
 class AssessmentSubmit(BaseModel):
     profile: ProfileUpdate
-    academics: List[AcademicRecordCreate] = Field(default_factory=list, max_length=30)
+    # Choosing every stream of a programme adds ~4 subjects each (8 law streams = 32)
+    academics: List[AcademicRecordCreate] = Field(default_factory=list, max_length=60)
     skills: List[AssessmentSkill] = Field(default_factory=list, max_length=60)
     interests: List[AssessmentInterest] = Field(default_factory=list, max_length=30)
     preferences: Dict[str, Any] = {}

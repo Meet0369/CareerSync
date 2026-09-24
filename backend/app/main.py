@@ -15,6 +15,7 @@ from app.models import (  # noqa: F401
     User, StudentProfile, AcademicRecord, Skill, StudentSkill,
     Interest, StudentInterest, Assessment, Career, CareerMatch,
     SkillGap, LearningResource, Roadmap, RoadmapStep, ChatMessage, Feedback,
+    PasswordResetToken, Resume,
 )
 
 settings = get_settings()
@@ -65,6 +66,8 @@ from app.routes.roadmap import router as roadmap_router
 from app.routes.chat import router as chat_router
 from app.routes.dashboard import router as dashboard_router
 from app.routes.feedback import router as feedback_router
+from app.routes.password import router as password_router
+from app.routes.resume import router as resume_router
 
 app.include_router(auth_router)
 app.include_router(profile_router)
@@ -75,6 +78,8 @@ app.include_router(roadmap_router)
 app.include_router(chat_router)
 app.include_router(dashboard_router)
 app.include_router(feedback_router)
+app.include_router(password_router)
+app.include_router(resume_router)
 
 
 @app.get("/api/health")

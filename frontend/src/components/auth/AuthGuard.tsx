@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { LoadingState } from "@/components/ui/PageState";
 
 // Pages that only make sense for a signed-in student
-const PROTECTED_PREFIXES = ["/dashboard", "/results", "/roadmap", "/progress", "/profile", "/mentor", "/chat", "/settings", "/assessment"];
+const PROTECTED_PREFIXES = ["/dashboard", "/results", "/roadmap", "/progress", "/profile", "/mentor", "/chat", "/settings", "/assessment", "/resume"];
 // /skill-gap and /careers stay public: guests can preview role requirements
 
 function isProtected(pathname: string) {

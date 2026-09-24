@@ -23,3 +23,7 @@ out/
 
 .DS_Store
 Thumbs.db
+# Local SQLite fallback database
+*.db
+*.db-wal
+*.db-shm

@@ -3,7 +3,7 @@ import { ShieldCheck, FileText, ArrowLeft } from "lucide-react";
 
 export default function PrivacyPolicyPage() {
   return (
-    <div className="min-h-screen pt-28 pb-20 px-4 sm:px-6 max-w-4xl mx-auto space-y-10">
+    <div className="min-h-screen pt-12 pb-20 px-4 sm:px-6 max-w-4xl mx-auto space-y-10">
       {/* Back Navigation */}
       <Link
         href="/"

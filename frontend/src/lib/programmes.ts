@@ -263,7 +263,7 @@ const TRACKS: (ProgrammeTrack & { match: RegExp })[] = [
     id: "law",
     label: "Law",
     match: /Law|LLB|LLM/i,
-    streams: ["Corporate Law", "Constitutional Law", "Criminal Law", "Intellectual Property"],
+    streams: ["Corporate Law", "Constitutional Law", "Criminal Law", "Intellectual Property", "Family Law", "Taxation Law", "Cyber Law", "Labour Law"],
     subjects: ["Constitutional Law", "Contract Law", "Company Law", "Criminal Law", "Jurisprudence", "Legal Writing"],
     skills: ["Legal Research & Drafting", "Contract Law", "Critical Thinking", "Written Communication", "Negotiation", "Public Speaking & Presentation"],
     interests: ["Law, Justice & Policy", "Government & Public Service", "Business"],

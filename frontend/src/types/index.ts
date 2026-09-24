@@ -223,3 +223,44 @@ export interface DashboardData {
   recent_activity: Record<string, unknown>[];
   assessment_completed: boolean;
 }
+
+/* ─── Resume ─── */
+export interface ResumeEducation {
+  degree: string;
+  institution: string;
+  year: string;
+  score: string;
+  details: string;
+}
+
+export interface ResumeData {
+  full_name: string;
+  headline: string;
+  email: string;
+  phone: string;
+  location: string;
+  linkedin: string;
+  portfolio: string;
+  summary: string;
+  education: ResumeEducation[];
+  skills: { name: string; level: string }[];
+  projects: { title: string; description: string }[];
+  training: { title: string; provider: string; details: string }[];
+  achievements: string[];
+  languages: string[];
+}
+
+export interface ResumeEnvelope {
+  resume: ResumeData;
+  saved: boolean;
+  roadmap: { career: string | null; completed: number; total: number; complete: boolean };
+  target_career: string | null;
+  target_field: string | null;
+  location: string;
+}
+
+export interface ApplyLinkGroup {
+  group: string;
+  description: string;
+  links: { title: string; url: string }[];
+}

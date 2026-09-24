@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { api } from "@/services/api";
 import { useApiData } from "@/hooks/useApiData";
+import HeroVideo from "@/components/home/HeroVideo";
 import {
   BookOpen,
   BarChart3,
@@ -178,23 +179,11 @@ export default function HomePage() {
   return (
     <div className="relative min-h-screen overflow-x-hidden">
       {/* ─── Hero Section ─── */}
-      <section className="relative min-h-[max(90vh,56.25vw)] flex items-center justify-center pt-24 pb-20 overflow-hidden">
+      {/* Exactly one screen tall below the fixed navbar (h-16) */}
+      <section className="relative isolate min-h-[calc(100svh-4rem)] flex items-center justify-center pt-16 pb-16 overflow-hidden">
 
-        {/* ── Background Video ──
-            On wide screens the hero is at least 16:9 (56.25vw tall) so the whole frame fits. The source has a
-            generator watermark near its bottom-right corner: a 1.14x zoom from the top-left pushes that corner
-            outside the section, which clips it (overflow-hidden), while the title, logo and tagline stay in view. */}
-        <video
-          src="/CarrerSync.mp4"
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="auto"
-          disablePictureInPicture
-          aria-hidden="true"
-          className="absolute inset-0 w-full h-full object-cover object-[35%_top] -z-20 pointer-events-none scale-[1.14] origin-top-left saturate-[1.15] contrast-[1.05] dark:saturate-100 dark:contrast-100"
-        />
+        {/* ── Background Video ── */}
+        <HeroVideo />
 
         {/* ── Dark-mode overlay ── */}
         {/* Strong behind the headline (left), light on the right so the video stays clearly visible */}
@@ -221,7 +210,7 @@ export default function HomePage() {
 
             {/* Headline */}
             <h1 className="text-5xl sm:text-6xl lg:text-7xl font-black text-slate-900 dark:text-white leading-[1.02] mb-8 tracking-tight drop-shadow-sm">
-              Find the Career
+              Find the <span className="text-highlight">Career</span>
               <br />
               <span className="gradient-text-hero">
                 That Fits You.

@@ -4,7 +4,6 @@ from sqlalchemy import (
     Column, String, Integer, Float, Text, Boolean, DateTime,
     ForeignKey, JSON, Enum as SAEnum
 )
-from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from app.database.connection import Base
 
@@ -48,7 +47,7 @@ class StudentProfile(Base):
     user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False)
     age = Column(Integer)
     education_level = Column(String(100))
-    stream = Column(String(100))
+    stream = Column(Text)  # one or more streams, comma-separated
     academic_summary = Column(Text)
     location = Column(String(200))
     preferred_work_style = Column(String(50))  # remote / office / hybrid
@@ -265,3 +264,29 @@ class Feedback(Base):
     message = Column(Text, nullable=False)
     contact_email = Column(String(255), nullable=True)
     created_at = Column(DateTime, default=utcnow)
+
+
+# ─────────────────────── Password resets ───────────────────────
+class PasswordResetToken(Base):
+    """One-time password reset link. Only a SHA-256 hash of the token is stored."""
+
+    __tablename__ = "password_reset_tokens"
+
+    id = Column(String, primary_key=True, default=gen_uuid)
+    user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    token_hash = Column(String(64), nullable=False, unique=True, index=True)
+    expires_at = Column(DateTime, nullable=False)
+    used_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=utcnow)
+
+
+# ─────────────────────────── Resumes ───────────────────────────
+class Resume(Base):
+    """The student's edited resume (sections as JSON). Absent until they save one."""
+
+    __tablename__ = "resumes"
+
+    id = Column(String, primary_key=True, default=gen_uuid)
+    user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, unique=True)
+    data = Column(JSON, nullable=False)
+    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow)

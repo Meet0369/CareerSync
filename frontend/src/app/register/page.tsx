@@ -139,7 +139,7 @@ export default function RegisterPage() {
   });
 
   return (
-    <div className="min-h-screen pt-20 pb-16 flex items-center justify-center px-4 sm:px-6 relative overflow-hidden">
+    <div className="min-h-screen pt-8 pb-16 flex items-center justify-center px-4 sm:px-6 relative overflow-hidden">
       {/* Background Orbs */}
       <div className="absolute inset-0 -z-10 pointer-events-none">
         <div className="absolute top-1/4 right-1/4 w-[500px] h-[500px] bg-violet-600/10 rounded-full blur-[120px] animate-blob" />

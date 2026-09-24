@@ -1,20 +1,24 @@
 import type { Metadata } from "next";
-import { Inter, Space_Grotesk } from "next/font/google";
+import { Bricolage_Grotesque, Plus_Jakarta_Sans } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import { Providers } from "./providers";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 
-const inter = Inter({
-  variable: "--font-inter",
+// Body: warm, highly legible at small sizes (forms, long pages)
+const bodyFont = Plus_Jakarta_Sans({
+  variable: "--font-body-face",
   subsets: ["latin"],
+  display: "swap",
 });
 
-const spaceGrotesk = Space_Grotesk({
-  variable: "--font-space-grotesk",
+// Headings: characterful grotesque with optical sizing, so big titles look distinctive
+const displayFont = Bricolage_Grotesque({
+  variable: "--font-display-face",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  axes: ["opsz", "wdth"],
 });
 
 export const metadata: Metadata = {
@@ -36,11 +40,11 @@ const THEME_INIT_SCRIPT = `try{var t=localStorage.getItem("theme")||"dark";docum
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable} h-full antialiased dark`} suppressHydrationWarning data-scroll-behavior="smooth">
+    <html lang="en" className={`${bodyFont.variable} ${displayFont.variable} h-full antialiased dark`} suppressHydrationWarning data-scroll-behavior="smooth">
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-full flex flex-col font-sans bg-slate-50 dark:bg-[#0a0c14] text-slate-900 dark:text-slate-100 transition-colors duration-300">
+      <body className="app-bg min-h-full flex flex-col font-sans text-slate-900 dark:text-slate-100 transition-colors duration-300">
         <Script src="https://accounts.google.com/gsi/client" strategy="afterInteractive" />
         <Providers>
           <a
@@ -49,8 +53,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           >
             Skip to content
           </a>
+          {/* Soft edge shading behind every page */}
+          <div className="app-ambient" aria-hidden="true" />
           <Navbar />
-          <main id="main-content" className="flex-1 pt-16">{children}</main>
+          <main id="main-content" className="flex-1 pt-16 overflow-x-clip">{children}</main>
           <Footer />
         </Providers>
       </body>
