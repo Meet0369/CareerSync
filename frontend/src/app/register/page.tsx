@@ -9,6 +9,7 @@ import AuthShowcase from "@/components/auth/AuthShowcase";
 import EducationSelect from "@/components/common/EducationSelect";
 import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
 import { getPostLoginRedirect } from "@/lib/config";
+import { destinationAfterSignIn } from "@/lib/postSignIn";
 import {
   Sparkles,
   AlertCircle,
@@ -39,6 +40,8 @@ export default function RegisterPage() {
 
   // Field validation states
   const [emailTouched, setEmailTouched] = useState(false);
+  // After the first submit, every required field that is still empty or invalid turns red
+  const [submitAttempted, setSubmitAttempted] = useState(false);
   const isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
   // Password strength calculation
@@ -58,10 +61,22 @@ export default function RegisterPage() {
   const strength = getPasswordStrength();
   const passwordsMatch = password.length > 0 && password === confirmPassword;
 
+  const invalid = {
+    name: submitAttempted && name.trim().length < 2,
+    email: (emailTouched || submitAttempted) && !isEmailValid,
+    education: submitAttempted && !educationLevel.trim(),
+    password: submitAttempted && password.length < 8,
+    confirm: (confirmPassword.length > 0 || submitAttempted) && !passwordsMatch,
+    terms: submitAttempted && !agreedTerms,
+  };
+  const border = (bad: boolean) =>
+    bad ? "border-rose-500 focus:ring-rose-500" : "border-slate-200 dark:border-white/[0.08] focus:ring-violet-500";
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setEmailTouched(true);
+    setSubmitAttempted(true);
 
     if (!name.trim() || name.trim().length < 2) {
       setError("Please provide your full name (minimum 2 characters).");
@@ -118,7 +133,8 @@ export default function RegisterPage() {
   };
 
   const { signInWithGoogle, googleLoading } = useGoogleSignIn({
-    onSuccess: () => router.push(getPostLoginRedirect()),
+    // A new Google account has no assessment yet, so this lands on /assessment
+    onSuccess: async () => router.push(await destinationAfterSignIn()),
     onError: setError,
   });
 
@@ -199,23 +215,28 @@ export default function RegisterPage() {
               </span>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-3">
+            <form onSubmit={handleSubmit} noValidate className="space-y-3">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                All fields are required <span className="text-rose-500 font-bold">*</span>
+              </p>
               {/* Full Name */}
               <div>
-                <label className="block text-xs font-bold uppercase tracking-[0.14em] text-slate-600 dark:text-slate-400 mb-1">
-                  Full Name
+                <label htmlFor="reg-name" className="block text-xs font-bold uppercase tracking-[0.14em] text-slate-600 dark:text-slate-400 mb-1">
+                  Full Name<span className="text-rose-500 ml-0.5" aria-hidden="true">*</span>
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
                     <User className="w-4 h-4" />
                   </div>
                   <input
+                    id="reg-name"
                     type="text"
                     required
+                    aria-invalid={invalid.name || undefined}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g. Alex Sharma"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 transition-all focus:outline-none focus:ring-2 focus:ring-violet-500 shadow-sm"
+                    className={`w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.04] border text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 transition-all focus:outline-none focus:ring-2 shadow-sm ${border(invalid.name)}`}
                   />
                 </div>
               </div>
@@ -223,8 +244,8 @@ export default function RegisterPage() {
               {/* Email Address */}
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-bold uppercase tracking-[0.14em] text-slate-600 dark:text-slate-400">
-                    Email Address
+                  <label htmlFor="reg-email" className="text-xs font-bold uppercase tracking-[0.14em] text-slate-600 dark:text-slate-400">
+                    Email Address<span className="text-rose-500 ml-0.5" aria-hidden="true">*</span>
                   </label>
                   {emailTouched && (
                     <span className="text-xs font-semibold">
@@ -243,8 +264,10 @@ export default function RegisterPage() {
                     <Mail className="w-4 h-4" />
                   </div>
                   <input
+                    id="reg-email"
                     type="email"
                     required
+                    aria-invalid={invalid.email || undefined}
                     value={email}
                     onChange={(e) => {
                       setEmail(e.target.value);
@@ -252,11 +275,7 @@ export default function RegisterPage() {
                     }}
                     onBlur={() => setEmailTouched(true)}
                     placeholder="student@example.com"
-                    className={`w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.04] border text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 transition-all focus:outline-none focus:ring-2 shadow-sm ${
-                      emailTouched && !isEmailValid
-                        ? "border-rose-400 focus:ring-rose-500"
-                        : "border-slate-200 dark:border-white/[0.08] focus:ring-violet-500"
-                    }`}
+                    className={`w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.04] border text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 transition-all focus:outline-none focus:ring-2 shadow-sm ${border(invalid.email)}`}
                   />
                 </div>
               </div>
@@ -264,7 +283,7 @@ export default function RegisterPage() {
               {/* Current Education Level */}
               <div>
                 <label htmlFor="education-level" className="block text-xs font-bold uppercase tracking-[0.14em] text-slate-600 dark:text-slate-400 mb-1">
-                  Education Level
+                  Current Programme (UG / PG)<span className="text-rose-500 ml-0.5" aria-hidden="true">*</span>
                 </label>
                 <div className="relative">
                   {/* Pinned to the select's height so it stays put when the "Other" text box appears */}
@@ -275,8 +294,8 @@ export default function RegisterPage() {
                     id="education-level"
                     value={educationLevel}
                     onChange={setEducationLevel}
-                    selectClassName="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/[0.08] text-xs sm:text-sm text-slate-900 dark:text-white transition-all focus:outline-none focus:ring-2 focus:ring-violet-500 shadow-sm"
-                    inputClassName="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/[0.08] text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-violet-500 shadow-sm"
+                    selectClassName={`w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border text-xs sm:text-sm text-slate-900 dark:text-white transition-all focus:outline-none focus:ring-2 shadow-sm ${border(invalid.education)}`}
+                    inputClassName={`w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 shadow-sm ${border(invalid.education)}`}
                   />
                 </div>
               </div>
@@ -284,8 +303,8 @@ export default function RegisterPage() {
               {/* Password with Strength Meter */}
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-bold uppercase tracking-[0.14em] text-slate-600 dark:text-slate-400">
-                    Password
+                  <label htmlFor="reg-password" className="text-xs font-bold uppercase tracking-[0.14em] text-slate-600 dark:text-slate-400">
+                    Password<span className="text-rose-500 ml-0.5" aria-hidden="true">*</span>
                   </label>
                   {password.length > 0 && (
                     <span className={`text-xs font-bold ${strength.text}`}>
@@ -299,13 +318,15 @@ export default function RegisterPage() {
                     <Lock className="w-4 h-4" />
                   </div>
                   <input
+                    id="reg-password"
                     type={showPassword ? "text" : "password"}
                     required
+                    aria-invalid={invalid.password || undefined}
                     minLength={8}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="At least 8 characters"
-                    className="w-full pl-10 pr-11 py-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 transition-all focus:outline-none focus:ring-2 focus:ring-violet-500 shadow-sm"
+                    className={`w-full pl-10 pr-11 py-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.04] border text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 transition-all focus:outline-none focus:ring-2 shadow-sm ${border(invalid.password)}`}
                   />
                   <button
                     type="button"
@@ -328,8 +349,8 @@ export default function RegisterPage() {
               {/* Confirm Password */}
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-bold uppercase tracking-[0.14em] text-slate-600 dark:text-slate-400">
-                    Confirm Password
+                  <label htmlFor="reg-confirm" className="text-xs font-bold uppercase tracking-[0.14em] text-slate-600 dark:text-slate-400">
+                    Confirm Password<span className="text-rose-500 ml-0.5" aria-hidden="true">*</span>
                   </label>
                   {confirmPassword.length > 0 && (
                     <span className="text-xs font-semibold">
@@ -349,16 +370,14 @@ export default function RegisterPage() {
                     <Lock className="w-4 h-4" />
                   </div>
                   <input
+                    id="reg-confirm"
                     type={showConfirmPassword ? "text" : "password"}
                     required
+                    aria-invalid={invalid.confirm || undefined}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Re-enter your password"
-                    className={`w-full pl-10 pr-11 py-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.04] border text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 transition-all focus:outline-none focus:ring-2 shadow-sm ${
-                      confirmPassword.length > 0 && !passwordsMatch
-                        ? "border-rose-400 focus:ring-rose-500"
-                        : "border-slate-200 dark:border-white/[0.08] focus:ring-violet-500"
-                    }`}
+                    className={`w-full pl-10 pr-11 py-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.04] border text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 transition-all focus:outline-none focus:ring-2 shadow-sm ${border(invalid.confirm)}`}
                   />
                   <button
                     type="button"
@@ -378,10 +397,11 @@ export default function RegisterPage() {
                   required
                   checked={agreedTerms}
                   onChange={(e) => setAgreedTerms(e.target.checked)}
-                  className="w-4 h-4 mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-violet-500 cursor-pointer"
+                  aria-invalid={invalid.terms || undefined}
+                  className={`w-4 h-4 mt-0.5 rounded text-blue-600 focus:ring-violet-500 cursor-pointer ${invalid.terms ? "outline-2 outline-rose-500 outline-offset-1" : "border-slate-300"}`}
                 />
-                <label htmlFor="terms" className="text-xs text-slate-600 dark:text-slate-400 leading-tight select-none cursor-pointer">
-                  I agree to the CareerSync <Link href="/terms" className="text-blue-600 dark:text-blue-400 underline">Terms of Service</Link> and <Link href="/privacy" className="text-blue-600 dark:text-blue-400 underline">Privacy Policy</Link>.
+                <label htmlFor="terms" className={`text-xs leading-tight select-none cursor-pointer ${invalid.terms ? "text-rose-600 dark:text-rose-400" : "text-slate-600 dark:text-slate-400"}`}>
+                  I agree to the CareerSync <Link href="/terms" className="text-blue-600 dark:text-blue-400 underline">Terms of Service</Link> and <Link href="/privacy" className="text-blue-600 dark:text-blue-400 underline">Privacy Policy</Link>.<span className="text-rose-500 ml-0.5" aria-hidden="true">*</span>
                 </label>
               </div>
 

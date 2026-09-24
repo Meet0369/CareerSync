@@ -499,7 +499,7 @@ export default function ProfilePage() {
             <textarea
               rows={2}
               value={profile?.short_term_goals || ""}
-              placeholder="e.g., Land a Software Engineering internship..."
+              placeholder="e.g., Finish my degree with distinction, land a first internship..."
               onChange={(e) => setProfile(profile ? { ...profile, short_term_goals: e.target.value } : null)}
               className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900/80 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500 transition-all shadow-sm"
             />
@@ -512,7 +512,7 @@ export default function ProfilePage() {
             <textarea
               rows={2}
               value={profile?.long_term_goals || ""}
-              placeholder="e.g., Become a Senior Full-Stack Architect or Founder..."
+              placeholder="e.g., Become a chartered accountant, a clinical psychologist or a founder..."
               onChange={(e) => setProfile(profile ? { ...profile, long_term_goals: e.target.value } : null)}
               className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900/80 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500 transition-all shadow-sm"
             />

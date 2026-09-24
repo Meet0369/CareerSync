@@ -1,11 +1,13 @@
 """
-Career Knowledge Base — Pre-seeded careers tailored for university Undergraduate (UG) and Postgraduate (PG) students.
+Career Knowledge Base — Pre-seeded careers for university Undergraduate (UG) and Postgraduate (PG) students in every field.
+Technology careers live here; other fields are in app/recommendation/fields/.
 Structured with deep technical capabilities, domain categorization, 2026 salary analytics, and strict UG/PG degree criteria.
 """
 
 CAREERS = [
     {
         "name": "Software Developer",
+        "field": "Technology & IT",
         "description": "Architect, engineer, and deploy resilient scalable web applications and microservices. Master modern frontend frameworks, backend APIs, distributed databases, and high-performance system design.",
         "category": "Full-Stack & Systems Engineering",
         "required_skills": [
@@ -64,6 +66,7 @@ CAREERS = [
     },
     {
         "name": "AI/ML Engineer",
+        "field": "Technology & IT",
         "description": "Design, train, and deploy advanced artificial intelligence systems, foundation models, Retrieval-Augmented Generation (RAG) pipelines, and production MLOps workflows.",
         "category": "AI & Data Science",
         "required_skills": [
@@ -122,6 +125,7 @@ CAREERS = [
     },
     {
         "name": "Data Scientist",
+        "field": "Technology & IT",
         "description": "Harness statistical modeling, machine learning, predictive analytics, and big data visualization to uncover profound strategic insights and build decision intelligence engines.",
         "category": "AI & Data Science",
         "required_skills": [
@@ -176,6 +180,7 @@ CAREERS = [
     },
     {
         "name": "Cloud Engineer",
+        "field": "Technology & IT",
         "description": "Architect, scale, and secure enterprise cloud infrastructure across AWS, GCP, and Azure using Infrastructure as Code (Terraform), container orchestration, and serverless patterns.",
         "category": "Cloud & DevOps Architecture",
         "required_skills": [
@@ -230,6 +235,7 @@ CAREERS = [
     },
     {
         "name": "DevOps Engineer",
+        "field": "Technology & IT",
         "description": "Bridge software engineering and production operations. Build lightning-fast CI/CD delivery pipelines, automate infrastructure, maintain 99.99% system availability, and lead Site Reliability Engineering.",
         "category": "Cloud & DevOps Architecture",
         "required_skills": [
@@ -284,6 +290,7 @@ CAREERS = [
     },
     {
         "name": "Cybersecurity Analyst",
+        "field": "Technology & IT",
         "description": "Defend university and enterprise ecosystems against sophisticated cyber adversaries. Conduct penetration testing, threat hunting, zero-trust network hardening, SIEM incident analysis, and ethical defense.",
         "category": "Cybersecurity & Defense",
         "required_skills": [
@@ -339,6 +346,7 @@ CAREERS = [
     },
     {
         "name": "UI/UX Designer",
+        "field": "Design & Creative Arts",
         "description": "Craft state-of-the-art, human-centered digital experiences. Conduct rigorous qualitative user research, design living tokenized design systems in Figma, and build interactive accessible prototypes.",
         "category": "Product & UI/UX Design",
         "required_skills": [
@@ -367,7 +375,7 @@ CAREERS = [
             "Partner with frontend engineers to guarantee pixel-perfect responsive implementation",
             "Advocate for WCAG AA/AAA digital accessibility standards across all design assets",
         ],
-        "related_careers": ["Product Manager", "Software Developer", "Digital Marketer"],
+        "related_careers": ["Product Manager", "Software Developer", "Digital Marketing Manager"],
         "learning_resources": [
             {"title": "Google UX Design Professional Certificate", "provider": "Coursera", "url": "https://www.coursera.org", "type": "course"},
             {"title": "Refactoring UI by Adam Wathan & Steve Schoger", "provider": "Refactoring UI", "url": "https://www.refactoringui.com", "type": "guide"},
@@ -393,6 +401,7 @@ CAREERS = [
     },
     {
         "name": "Product Manager",
+        "field": "Business & Management",
         "description": "Drive product vision, strategy, and execution at the intersection of business, technology, and user experience. Define roadmaps, analyze telemetry, and guide cross-functional teams to market victory.",
         "category": "Product & UI/UX Design",
         "required_skills": [
@@ -422,7 +431,7 @@ CAREERS = [
             "Measure product adoption, retention cohorts, and feature utilization using Mixpanel/Amplitude",
             "Manage stakeholder expectations and champion user problems across the executive suite",
         ],
-        "related_careers": ["UI/UX Designer", "Business Analyst", "Entrepreneur"],
+        "related_careers": ["UI/UX Designer", "Business Analyst", "Entrepreneur / Tech Founder"],
         "learning_resources": [
             {"title": "Inspired by Marty Cagan", "provider": "Silicon Valley Product Group", "url": "https://www.svpg.com", "type": "guide"},
             {"title": "Product Management Fundamentals", "provider": "Reforge", "url": "https://www.reforge.com", "type": "course"},
@@ -435,7 +444,7 @@ CAREERS = [
             "Product Management & UX Design",
             "Startups & Technology Leadership",
             "Business",
-            "Leadership",
+            "Startups & Technology Leadership",
             "Technology",
         ],
         "work_style": "flexible",
@@ -449,6 +458,7 @@ CAREERS = [
     },
     {
         "name": "Data Analyst",
+        "field": "Technology & IT",
         "description": "Transform massive tabular and relational datasets into actionable intelligence. Master advanced SQL, Python analytics, statistical validation, and executive Power BI / Tableau dashboards.",
         "category": "Data & Business Analytics",
         "required_skills": [
@@ -503,6 +513,7 @@ CAREERS = [
     },
     {
         "name": "Financial Analyst",
+        "field": "Finance & Commerce",
         "description": "Analyze financial performance, corporate valuations, capital markets, and FinTech algorithmic telemetry to guide high-stakes investment and capital budgeting decisions.",
         "category": "Data & Business Analytics",
         "required_skills": [
@@ -530,7 +541,7 @@ CAREERS = [
             "Model financial risk and portfolio optimization strategies using Python and Excel",
             "Prepare executive investment committee memoranda and boardroom presentations",
         ],
-        "related_careers": ["Business Analyst", "Data Analyst", "Entrepreneur"],
+        "related_careers": ["Business Analyst", "Data Analyst", "Entrepreneur / Tech Founder"],
         "learning_resources": [
             {"title": "Financial Modeling & Valuation Analyst (FMVA)", "provider": "CFI", "url": "https://corporatefinanceinstitute.com", "type": "certification"},
             {"title": "Python for Financial Analysis", "provider": "Coursera", "url": "https://www.coursera.org", "type": "course"},
@@ -556,6 +567,7 @@ CAREERS = [
     },
     {
         "name": "Business Analyst",
+        "field": "Business & Management",
         "description": "Unite enterprise business goals with technological engineering solutions. Map operational processes, analyze cost-benefit ratios, and translate strategic objectives into agile technical requirements.",
         "category": "Data & Business Analytics",
         "required_skills": [
@@ -597,7 +609,7 @@ CAREERS = [
             "Startups & Technology Leadership",
             "Data Science & Predictive Analytics",
             "Business",
-            "Leadership",
+            "Startups & Technology Leadership",
             "Problem Solving",
         ],
         "work_style": "hybrid",
@@ -610,6 +622,7 @@ CAREERS = [
     },
     {
         "name": "Entrepreneur / Tech Founder",
+        "field": "Business & Management",
         "description": "Architect and launch groundbreaking technology startups from scratch. Identify asymmetric market opportunities, engineer minimum viable products (MVPs), assemble elite engineering teams, and scale venture-backed operations.",
         "category": "Product & UI/UX Design",
         "required_skills": [
@@ -651,7 +664,7 @@ CAREERS = [
             "Software Engineering & Web Systems",
             "Product Management & UX Design",
             "Business",
-            "Leadership",
+            "Startups & Technology Leadership",
             "Problem Solving",
         ],
         "work_style": "flexible",
@@ -664,6 +677,11 @@ CAREERS = [
         ],
     },
 ]
+
+# Careers from every other field (finance, healthcare, law, design, engineering...)
+from app.recommendation.fields import FIELD_CAREERS  # noqa: E402
+
+CAREERS += FIELD_CAREERS
 
 # ─────────────────────────────────────────────────────────────
 # Master list of 60+ categorized deep technical & strategic capabilities
@@ -895,4 +913,32 @@ ALL_INTERESTS = [
     {"name": "Design", "category": "product"},
     {"name": "Business", "category": "business"},
     {"name": "Finance", "category": "finance"},
+    # ── Fields beyond technology ──
+    {"name": "Banking, Investment & Accounting", "category": "finance"},
+    {"name": "Marketing, Advertising & Branding", "category": "business"},
+    {"name": "Entrepreneurship & Startups", "category": "business"},
+    {"name": "Human Resources & People Management", "category": "business"},
+    {"name": "Supply Chain, Logistics & Operations", "category": "business"},
+    {"name": "Healthcare & Medicine", "category": "health"},
+    {"name": "Pharma, Biotech & Life Sciences", "category": "health"},
+    {"name": "Psychology & Mental Health", "category": "health"},
+    {"name": "Sports, Fitness & Nutrition", "category": "health"},
+    {"name": "Law, Justice & Policy", "category": "society"},
+    {"name": "Government & Public Service", "category": "society"},
+    {"name": "Social Work & NGOs", "category": "society"},
+    {"name": "Teaching & Education", "category": "society"},
+    {"name": "Environment & Sustainability", "category": "society"},
+    {"name": "Agriculture & Food", "category": "society"},
+    {"name": "Arts, Music & Performing Arts", "category": "creative"},
+    {"name": "Media, Journalism & Content Creation", "category": "creative"},
+    {"name": "Fashion, Interior & Product Design", "category": "creative"},
+    {"name": "Architecture & Urban Planning", "category": "creative"},
+    {"name": "Gaming & Animation", "category": "creative"},
+    {"name": "Writing, Languages & Literature", "category": "creative"},
+    {"name": "Engineering & Manufacturing", "category": "engineering"},
+    {"name": "Civil Engineering & Infrastructure", "category": "engineering"},
+    {"name": "Electronics & Hardware", "category": "engineering"},
+    {"name": "Automobile & Aerospace", "category": "engineering"},
+    {"name": "Hospitality, Travel & Tourism", "category": "services"},
+    {"name": "Research & Academia", "category": "research"},
 ]

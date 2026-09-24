@@ -105,7 +105,7 @@ export default function AboutPage() {
             {
               icon: Target,
               title: "Verified Role Taxonomy",
-              desc: "12 in-depth tech and business career paths, each with skills, salaries, and roadmaps.",
+              desc: "Career paths across 11 fields, from technology and finance to healthcare, law and design, each with skills, salaries, outlook and roadmaps.",
             },
             {
               icon: Award,

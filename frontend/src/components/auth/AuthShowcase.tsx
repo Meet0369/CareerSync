@@ -4,7 +4,7 @@ import Logo from "@/components/common/Logo";
 
 const STEPS = [
   { icon: ClipboardList, title: "Take the assessment", desc: "Skills, interests, grades and goals in under 10 minutes" },
-  { icon: Target, title: "See your matches", desc: "12 career paths ranked, with a clear score breakdown" },
+  { icon: Target, title: "See your matches", desc: "Careers from every field ranked, with a clear score breakdown" },
   { icon: Map, title: "Follow a roadmap", desc: "Month-by-month milestones and learning resources" },
   { icon: MessageSquare, title: "Ask the AI mentor", desc: "Guidance that knows your profile and goals" },
 ];

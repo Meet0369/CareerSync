@@ -33,6 +33,63 @@ CAREER_DOMAIN_MAP = {
 }
 
 
+# Academic subjects that signal aptitude for each broad field (matched against the student's subject names)
+FIELD_SUBJECTS = {
+    "technology & it": ["mathematics", "maths", "computer", "computers", "programming", "cs", "it", "data", "statistics", "physics", "information"],
+    "business & management": ["business", "management", "economics", "commerce", "marketing", "accounting", "accountancy", "statistics", "english", "communication", "psychology", "organisational", "organizational"],
+    "finance & commerce": ["accounting", "accountancy", "finance", "financial", "economics", "commerce", "mathematics", "maths", "statistics", "taxation", "business", "banking", "auditing", "costing"],
+    "healthcare & life sciences": ["biology", "anatomy", "physiology", "biochemistry", "chemistry", "pharmacology", "pharmaceutics", "nursing", "medicine", "pathology", "microbiology", "psychology", "zoology", "botany", "health", "nutrition", "community"],
+    "science, research & agriculture": ["biology", "chemistry", "physics", "biotechnology", "microbiology", "genetics", "environmental", "environment", "agriculture", "agronomy", "botany", "zoology", "mathematics", "statistics", "ecology", "soil"],
+    "core engineering": ["mathematics", "maths", "physics", "mechanics", "thermodynamics", "electrical", "electronics", "civil", "mechanical", "drawing", "structures", "structural", "circuits", "machines", "materials", "manufacturing", "surveying", "control"],
+    "design & creative arts": ["design", "art", "arts", "drawing", "fashion", "architecture", "graphics", "animation", "painting", "sketching", "photography", "textile", "textiles", "english"],
+    "media & communication": ["english", "journalism", "media", "literature", "communication", "hindi", "political", "history", "sociology", "writing", "advertising", "mass"],
+    "education & social impact": ["education", "psychology", "sociology", "english", "social", "economics", "history", "political", "pedagogy", "development", "child"],
+    "law & public service": ["law", "legal", "political", "politics", "history", "economics", "sociology", "administration", "english", "constitution", "constitutional", "geography", "public", "governance"],
+    "hospitality & services": ["hotel", "hospitality", "food", "tourism", "management", "english", "communication", "culinary", "accounting", "front", "housekeeping", "nutrition"],
+}
+
+
+# Which broad fields a UG/PG programme usually leads to (first matching pattern wins).
+# Mirrors frontend/src/lib/programmes.ts; the programme is the student's education_level.
+PROGRAMME_FIELDS = [
+    (r"CSE|\bCS/|AI & Data|BCA|MCA|Computing|Data Science", ["Technology & IT"]),
+    (r"ECE|Electronics|Electrical", ["Core Engineering", "Technology & IT"]),
+    (r"Mechanical|Automobile|Civil|B\.Tech|B\.E\.|M\.Tech|M\.E\.", ["Core Engineering"]),
+    (r"Arch", ["Design & Creative Arts", "Core Engineering"]),
+    (r"Math|Stat", ["Finance & Commerce", "Technology & IT"]),
+    (r"Agri", ["Science, Research & Agriculture"]),
+    (r"Nursing|Pharm|BPT|Physio|Allied Health|MBBS|BDS|MD/|MDS|BAMS|BHMS|MPH|Medical|Dental", ["Healthcare & Life Sciences"]),
+    (r"(?<!Social )Life Sciences|M\.Sc Sciences|Biotech|Physics|Chemistry|B\.Sc General", ["Science, Research & Agriculture", "Healthcare & Life Sciences"]),
+    (r"B\.Com|M\.Com|Commerce|Account|MBA Finance", ["Finance & Commerce"]),
+    (r"Marketing|MBA HR|BBA|BBM|BMS|MBA|PGDM|Management", ["Business & Management"]),
+    (r"Economics", ["Law & Public Service", "Finance & Commerce"]),
+    (r"Psycholog", ["Healthcare & Life Sciences", "Education & Social Impact"]),
+    (r"BSW|MSW|Social Work|B\.Ed|M\.Ed|Education", ["Education & Social Impact"]),
+    (r"Law|LLB|LLM", ["Law & Public Service"]),
+    (r"B\.Des|M\.Des|BFA|MFA|Design|Fine Arts", ["Design & Creative Arts"]),
+    (r"BJMC|BMM|MJMC|Journalism|Mass Comm", ["Media & Communication"]),
+    (r"English|Literature|Humanities|Social Sciences|BA General|History|Political", ["Law & Public Service", "Media & Communication", "Education & Social Impact"]),
+    (r"BHM|Hotel|Hospitality|Tourism", ["Hospitality & Services"]),
+]
+
+
+def fields_for_programme(programme: str | None) -> List[str]:
+    if not programme:
+        return []
+    for pattern, fields in PROGRAMME_FIELDS:
+        if re.search(pattern, programme, re.IGNORECASE):
+            return fields
+    return []
+
+
+def _subject_matches(subject: str, keyword: str) -> bool:
+    """Whole-word match (prefix for longer keywords), so "it" never matches "literature"."""
+    words = re.findall(r"[a-z]+", subject.lower())
+    if len(keyword) <= 3:
+        return keyword in words
+    return any(w.startswith(keyword) for w in words)
+
+
 def _get_student_skills(db: Session, user_id: str) -> Dict[str, int]:
     """Return dict of {skill_name: proficiency_score}."""
     rows = (
@@ -112,7 +169,8 @@ def _interest_match_score(student_interests: Dict[str, int], career: Career) -> 
         return 50.0, "General alignment based on overall profile"
 
     # Find which domain interests the student has that match this career's domain
-    domain_interests = CAREER_DOMAIN_MAP.get(career_category, [])
+    # Careers without a hand-made domain list treat their own listed interests as the domain
+    domain_interests = CAREER_DOMAIN_MAP.get(career_category) or career_interests
 
     matched_names = []
     weighted_score = 0.0
@@ -148,8 +206,17 @@ def _interest_match_score(student_interests: Dict[str, int], career: Career) -> 
     return min(raw_score, 100.0), reason
 
 
-def _academic_match_score(academic_strengths: Dict[str, float], career: Career) -> float:
-    """Calculate academic alignment score based on career category and requirements."""
+def _academic_match_score(academic_strengths: Dict[str, float], career: Career, programme_fields: List[str] | None = None) -> float:
+    """Academic alignment: marks in relevant subjects, blended with how well the student's programme fits the career's field."""
+    subject_score = _subject_score(academic_strengths, career)
+    if not programme_fields:
+        return subject_score
+    fit = 100.0 if getattr(career, "field", None) in programme_fields else 45.0
+    return round(subject_score * 0.7 + fit * 0.3, 1)
+
+
+def _subject_score(academic_strengths: Dict[str, float], career: Career) -> float:
+    """Average marks in the subjects that matter for this career."""
     if not academic_strengths:
         return 50.0
 
@@ -163,13 +230,13 @@ def _academic_match_score(academic_strengths: Dict[str, float], career: Career) 
         "data & business analytics": ["mathematics", "statistics", "economics", "commerce", "accounting", "business", "finance"],
     }
 
-    relevant = relevant_subjects.get(category, [])
+    relevant = relevant_subjects.get(category) or FIELD_SUBJECTS.get((getattr(career, "field", None) or "").lower(), [])
     if not relevant:
         return sum(academic_strengths.values()) / max(len(academic_strengths), 1)
 
     scores = []
     for subj, score in academic_strengths.items():
-        if any(r in subj for r in relevant):
+        if any(_subject_matches(subj, r) for r in relevant):
             scores.append(score)
 
     if not scores:
@@ -199,7 +266,8 @@ def _preference_match_score(profile: StudentProfile | None, career: Career) -> f
     if profile.preferred_industry:
         industry = profile.preferred_industry.lower()
         career_cat = (career.category or "").lower()
-        if industry in career_cat or career_cat in industry:
+        career_field = (getattr(career, "field", None) or "").lower()
+        if industry in career_cat or career_cat in industry or (career_field and (industry in career_field or career_field in industry)):
             score += 20
 
     return min(score, 100)
@@ -212,7 +280,7 @@ def _goal_alignment_score(profile: StudentProfile | None, career: Career) -> flo
 
     score = 50.0
     name_keywords = _keywords(career.name)
-    category_keywords = _keywords(career.category or "")
+    category_keywords = _keywords(career.category or "") | _keywords(getattr(career, "field", None) or "")
 
     for goal_text in [profile.short_term_goals, profile.long_term_goals]:
         if not goal_text:
@@ -252,6 +320,7 @@ def run_recommendation_engine(db: Session, user_id: str) -> List[Dict]:
     student_interests = _get_student_interests(db, user_id)
     academic_strengths = _get_academic_strengths(db, user_id)
     profile = db.query(StudentProfile).filter(StudentProfile.user_id == user_id).first()
+    programme_fields = fields_for_programme(profile.education_level if profile else None)
 
     # Get all careers
     careers = db.query(Career).all()
@@ -260,7 +329,7 @@ def run_recommendation_engine(db: Session, user_id: str) -> List[Dict]:
     for career in careers:
         skill_score, strong_matches, skill_gaps = _skill_match_score(student_skills, career)
         interest_score, interest_reason = _interest_match_score(student_interests, career)
-        academic_score = _academic_match_score(academic_strengths, career)
+        academic_score = _academic_match_score(academic_strengths, career, programme_fields)
         preference_score = _preference_match_score(profile, career)
         goal_score = _goal_alignment_score(profile, career)
 
@@ -279,6 +348,7 @@ def run_recommendation_engine(db: Session, user_id: str) -> List[Dict]:
             "career_id": career.id,
             "career_name": career.name,
             "career_category": career.category,
+            "career_field": career.field,
             "career_description": career.description,
             "match_percentage": round(total, 1),
             "strong_matches": strong_matches,

@@ -122,6 +122,8 @@ export interface Career {
   name: string;
   description?: string;
   category?: string;
+  /** Broad field, e.g. "Healthcare & Life Sciences" */
+  field?: string;
   required_skills?: (string | { skill: string; level: number })[];
   education_requirements?: string[] | string;
   average_salary_range?: string;
@@ -141,6 +143,7 @@ export interface CareerMatch {
   career_id: string;
   career_name?: string;
   career_category?: string;
+  career_field?: string;
   career_description?: string;
   match_percentage: number;
   explanation?: string;

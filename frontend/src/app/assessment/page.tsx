@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { api } from "@/services/api";
 import EducationSelect from "@/components/common/EducationSelect";
+import { educationLabel } from "@/lib/education";
+import { trackForProgramme } from "@/lib/programmes";
 import type { SkillOption, InterestOption } from "@/types";
 import {
   GraduationCap,
@@ -21,6 +23,7 @@ import {
   ArrowLeft,
   ChevronRight,
   ClipboardCheck,
+  AlertCircle,
 } from "lucide-react";
 
 /** Display names for the backend's skill categories, in the order the tabs appear. */
@@ -78,7 +81,80 @@ const ALL_INTERESTS_FALLBACK = [
   "Design",
   "Business",
   "Finance",
+  "Healthcare & Medicine",
+  "Law, Justice & Policy",
+  "Teaching & Education",
+  "Arts, Music & Performing Arts",
+  "Media, Journalism & Content Creation",
+  "Engineering & Manufacturing",
 ];
+
+/** Red asterisk for required fields (screen readers get "required" from aria-required instead). */
+function Req() {
+  return (
+    <span className="text-rose-500 ml-0.5" aria-hidden="true">
+      *
+    </span>
+  );
+}
+
+/** A row of one-tap suggestion chips ("Suggested for Commerce: ..."). */
+function SuggestionChips({
+  label,
+  items,
+  onPick,
+  isChosen,
+}: {
+  label: string;
+  items: string[];
+  onPick: (item: string) => void;
+  isChosen?: (item: string) => boolean;
+}) {
+  if (items.length === 0) return null;
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+      <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-0.5">{label}</span>
+      {items.map((item) => {
+        const chosen = isChosen?.(item) ?? false;
+        return (
+          <button
+            key={item}
+            type="button"
+            onClick={() => onPick(item)}
+            aria-pressed={chosen}
+            className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+              chosen
+                ? "bg-violet-600 text-white border-transparent"
+                : "bg-violet-50 dark:bg-violet-500/10 border-violet-200 dark:border-violet-500/25 text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-500/20"
+            }`}
+          >
+            {chosen ? "✓ " : "+ "}
+            {item}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Inline message under a field that's missing, shown once the student has tried to continue. */
+function FieldError({ id, show, children }: { id: string; show: boolean; children: React.ReactNode }) {
+  if (!show) return null;
+  return (
+    <p id={id} className="mt-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1">
+      <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
+      {children}
+    </p>
+  );
+}
+
+const FIELD_BASE =
+  "w-full px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:ring-2";
+/** Input classes: normal, or red when the field is required and still empty. */
+const fieldClass = (invalid: boolean) =>
+  `${FIELD_BASE} ${invalid ? "border-rose-500 dark:border-rose-500 focus:ring-rose-500/40" : "border-slate-200 dark:border-white/[0.08] focus:ring-violet-500"}`;
+const sectionBorder = (invalid: boolean) =>
+  invalid ? "border-rose-400 dark:border-rose-500/70 ring-2 ring-rose-500/15" : "border-slate-200/60 dark:border-white/[0.06]";
 
 type SubjectRow = {
   subject: string;
@@ -97,6 +173,8 @@ export default function AssessmentPage() {
   const [analyzing, setAnalyzing] = useState(false);
   const [maxStepReached, setMaxStepReached] = useState(1);
   const [error, setError] = useState<string | null>(null);
+  // Steps where "Continue" was pressed with required answers missing; their empty fields turn red
+  const [attemptedSteps, setAttemptedSteps] = useState<number[]>([]);
 
   // Available skills & interests from backend
   const [availableSkills, setAvailableSkills] = useState<SkillOption[]>([]);
@@ -112,7 +190,7 @@ export default function AssessmentPage() {
 
   // Step 2: Skills
   const [selectedSkills, setSelectedSkills] = useState<{ [skill: string]: string }>({});
-  const [skillCategoryFilter, setSkillCategoryFilter] = useState("All");
+  const [skillCategoryFilter, setSkillCategoryFilter] = useState("Suggested");
   const [skillSearch, setSkillSearch] = useState("");
   const [customSkill, setCustomSkill] = useState("");
 
@@ -223,6 +301,33 @@ export default function AssessmentPage() {
     ? Math.round(scoredSubjects.reduce((sum, s) => sum + (s.percentage ?? 0), 0) / scoredSubjects.length)
     : 0;
 
+  // Which required answers are missing; only shown in red after a failed "Continue" on that step
+  const shown = (step: number) => attemptedSteps.includes(step);
+  const completeSubjects = subjects.filter((s) => s.subject.trim() && s.percentage !== null);
+  const missing = {
+    education: shown(1) && !educationLevel.trim(),
+    subjects: shown(1) && completeSubjects.length === 0,
+    scoreFor: (row: SubjectRow) => shown(1) && Boolean(row.subject.trim()) && row.percentage === null,
+    skills: shown(2) && (Object.keys(selectedSkills).length < 3 || Object.keys(selectedSkills).length > MAX_SKILLS),
+    interests: shown(3) && selectedInterests.length < 2,
+    people_or_tech: shown(4) && !preferences.people_or_tech,
+    creative_or_analytical: shown(4) && !preferences.creative_or_analytical,
+    team_or_independent: shown(4) && !preferences.team_or_independent,
+    desired_field: shown(5) && !goals.desired_field.trim(),
+  };
+
+  // Suggestions follow the programme chosen at registration (or edited in step 1)
+  const track = trackForProgramme(educationLevel);
+  const addSuggestedSubject = (name: string) => {
+    if (subjects.some((row) => row.subject.trim().toLowerCase() === name.toLowerCase())) return;
+    const emptyIdx = subjects.findIndex((row) => !row.subject.trim());
+    if (emptyIdx >= 0) {
+      setSubjects(subjects.map((row, i) => (i === emptyIdx ? { ...row, subject: name } : row)));
+    } else {
+      setSubjects([...subjects, { ...emptySubject(), subject: name }]);
+    }
+  };
+
   const handleAddSubject = () => {
     setSubjects([...subjects, emptySubject()]);
   };
@@ -231,7 +336,7 @@ export default function AssessmentPage() {
   const validateStep = (step: number): string | null => {
     switch (step) {
       case 1: {
-        if (!educationLevel.trim()) return "Please select your current level of education, or choose Other and type it.";
+        if (!educationLevel.trim()) return "Please select your current programme, or choose Other and type it.";
         const complete = subjects.filter((s) => s.subject.trim() && s.percentage !== null);
         if (complete.length === 0) return "Add at least one subject with its score.";
         if (subjects.some((s) => s.subject.trim() && s.percentage === null)) return "Enter a score for each subject you've listed.";
@@ -247,9 +352,7 @@ export default function AssessmentPage() {
           ? "Please answer all three work-style questions."
           : null;
       case 5:
-        return !goals.long_term.trim() && !goals.desired_field.trim()
-          ? "Tell us your desired field or long-term goal."
-          : null;
+        return !goals.desired_field.trim() ? "Tell us the career area or role you're aiming for." : null;
       default:
         return null;
     }
@@ -261,6 +364,7 @@ export default function AssessmentPage() {
       for (let step = currentStep; step < target; step++) {
         const problem = validateStep(step);
         if (problem) {
+          setAttemptedSteps((prev) => (prev.includes(step) ? prev : [...prev, step]));
           setCurrentStep(step);
           setError(problem);
           window.scrollTo({ top: 0, behavior: "smooth" });
@@ -306,6 +410,7 @@ export default function AssessmentPage() {
     for (let step = 1; step <= 5; step++) {
       const problem = validateStep(step);
       if (problem) {
+        setAttemptedSteps((prev) => (prev.includes(step) ? prev : [...prev, step]));
         setCurrentStep(step);
         setError(problem);
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -386,13 +491,18 @@ export default function AssessmentPage() {
   const customSkills = Object.keys(selectedSkills).filter((name) => !catalogSkills.includes(name));
   const skillQuery = skillSearch.trim().toLowerCase();
 
+  const suggestedSkills = (track?.skills ?? []).filter((name) => catalogSkills.includes(name));
+  const activeSkillTab = skillCategoryFilter === "Suggested" && suggestedSkills.length === 0 ? "All" : skillCategoryFilter;
+
   const skillsList = skillQuery
     ? [...catalogSkills, ...customSkills].filter((name) => name.toLowerCase().includes(skillQuery))
-    : skillCategoryFilter === "Selected"
+    : activeSkillTab === "Suggested"
+    ? suggestedSkills
+    : activeSkillTab === "Selected"
     ? Object.keys(selectedSkills)
-    : skillCategoryFilter === "All"
+    : activeSkillTab === "All"
     ? [...customSkills, ...catalogSkills]
-    : skillGroups[skillCategoryFilter] || [];
+    : skillGroups[activeSkillTab] || [];
 
   const addCustomSkill = () => {
     const name = customSkill.trim().replace(/\s+/g, " ");
@@ -404,9 +514,12 @@ export default function AssessmentPage() {
     setCustomSkill("");
   };
 
-  const interestsList = availableInterests.length > 0
+  const allInterests = availableInterests.length > 0
     ? availableInterests.map((i) => i.name)
     : ALL_INTERESTS_FALLBACK;
+  // Interests that fit the student's programme come first
+  const suggestedInterests = (track?.interests ?? []).filter((name) => allInterests.includes(name));
+  const interestsList = [...suggestedInterests, ...allInterests.filter((name) => !suggestedInterests.includes(name))];
 
   const SKILL_COLORS: { [key: string]: { bg: string; border: string; text: string } } = {
     beginner: { bg: "bg-blue-50 dark:bg-blue-500/10", border: "border-blue-300 dark:border-blue-500/40 ring-1 ring-blue-500/20", text: "text-blue-700 dark:text-blue-300" },
@@ -498,14 +611,17 @@ export default function AssessmentPage() {
                 Academic Background
               </h2>
               <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                Provide your current educational qualifications and performance metrics.
+                Your current programme and how you&apos;re doing in your main subjects.
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-2">
+                Fields marked <span className="text-rose-500 font-bold">*</span> are required.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="assessment-education" className="block text-xs font-bold uppercase tracking-[0.15em] text-slate-600 dark:text-slate-400 mb-2">
-                  Current Level of Education
+                  Current Programme (UG / PG)<Req />
                 </label>
                 <EducationSelect
                   id="assessment-education"
@@ -514,9 +630,12 @@ export default function AssessmentPage() {
                     setEducationLevel(v);
                     setEducationFromAccount(false);
                   }}
-                  selectClassName="w-full px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/[0.08] text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-violet-500"
-                  inputClassName="w-full px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/[0.08] text-slate-900 dark:text-white text-sm placeholder-slate-400 focus:ring-2 focus:ring-violet-500"
+                  selectClassName={fieldClass(missing.education)}
+                  inputClassName={fieldClass(missing.education)}
                 />
+                <FieldError id="education-error" show={missing.education}>
+                  Choose your programme, or pick Other and type it.
+                </FieldError>
                 {educationFromAccount && (
                   <p className="mt-1.5 text-xs text-emerald-700 dark:text-emerald-400">
                     Filled in from your account. Change it only if it&apos;s out of date.
@@ -532,9 +651,17 @@ export default function AssessmentPage() {
                   type="text"
                   value={stream}
                   onChange={(e) => setStream(e.target.value)}
-                  placeholder="e.g. BCA, Computer Science, Commerce"
+                  placeholder={track ? `e.g. ${track.streams.slice(0, 2).join(", ")}` : "e.g. Accounting, Nursing, Mechanical, Psychology"}
                   className="w-full px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/[0.08] text-slate-900 dark:text-white placeholder-slate-400 text-sm focus:ring-2 focus:ring-violet-500"
                 />
+                {track && (
+                  <SuggestionChips
+                    label="Suggested:"
+                    items={track.streams}
+                    onPick={setStream}
+                    isChosen={(item) => stream.trim().toLowerCase() === item.toLowerCase()}
+                  />
+                )}
               </div>
             </div>
 
@@ -543,7 +670,7 @@ export default function AssessmentPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
                 <div className="flex items-center gap-2.5">
                   <label className="block text-xs font-bold uppercase tracking-[0.15em] text-slate-600 dark:text-slate-400">
-                    Key Subjects & Performance
+                    Key Subjects & Scores<Req />
                   </label>
                   <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-violet-500/10 border border-violet-500/20 text-violet-600 dark:text-violet-400">
                     Average: {academicAverage}%
@@ -559,11 +686,24 @@ export default function AssessmentPage() {
                 </button>
               </div>
 
+              {track && (
+                <div className="mb-3 -mt-1">
+                  <SuggestionChips
+                    label={`Common in ${track.label}:`}
+                    items={track.subjects}
+                    onPick={addSuggestedSubject}
+                    isChosen={(item) => subjects.some((row) => row.subject.trim().toLowerCase() === item.toLowerCase())}
+                  />
+                </div>
+              )}
+
               <div className="space-y-3">
                 {subjects.map((s, idx) => (
                   <div
                     key={idx}
-                    className="flex flex-col sm:flex-row items-start sm:items-center gap-3 p-3.5 rounded-2xl bg-slate-50/70 dark:bg-white/[0.02] border border-slate-200/60 dark:border-white/[0.06]"
+                    className={`flex flex-col sm:flex-row items-start sm:items-center gap-3 p-3.5 rounded-2xl bg-slate-50/70 dark:bg-white/[0.02] border ${sectionBorder(
+                      missing.scoreFor(s) || (missing.subjects && idx === 0)
+                    )}`}
                   >
                     <input
                       type="text"
@@ -573,7 +713,8 @@ export default function AssessmentPage() {
                         copy[idx].subject = e.target.value;
                         setSubjects(copy);
                       }}
-                      placeholder="Subject Name"
+                      placeholder={track ? `Subject (e.g. ${track.subjects.slice(0, 2).join(", ")})` : "Subject (e.g. Accounting, Anatomy, Physics)"}
+                      aria-label={`Subject ${idx + 1} name`}
                       className="flex-1 px-3 py-2.5 rounded-lg bg-white dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] text-sm text-slate-900 dark:text-white placeholder-slate-400"
                     />
 
@@ -609,7 +750,11 @@ export default function AssessmentPage() {
                             setSubjects(copy);
                           }
                         }}
-                        className="w-20 px-3 py-2.5 rounded-lg bg-white dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] text-sm text-center font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-violet-500"
+                        aria-label={`Score for subject ${idx + 1}`}
+                        aria-invalid={missing.scoreFor(s) || undefined}
+                        className={`w-20 px-3 py-2.5 rounded-lg bg-white dark:bg-white/[0.04] border text-sm text-center font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-violet-500 ${
+                          missing.scoreFor(s) ? "border-rose-500" : "border-slate-200 dark:border-white/[0.08]"
+                        }`}
                       />
                       <span className="text-xs text-slate-500 font-bold">%</span>
                     </div>
@@ -659,6 +804,9 @@ export default function AssessmentPage() {
                   </div>
                 ))}
               </div>
+              <FieldError id="subjects-error" show={missing.subjects || subjects.some((row) => missing.scoreFor(row))}>
+                {missing.subjects ? "Add at least one subject with its score." : "Enter a score for each subject you've listed."}
+              </FieldError>
             </div>
 
             <div>
@@ -669,7 +817,7 @@ export default function AssessmentPage() {
                 rows={2}
                 value={academicSummary}
                 onChange={(e) => setAcademicSummary(e.target.value)}
-                placeholder="Share your academic background or achievements..."
+                placeholder="e.g. Final-year B.Com student, college rank holder, volunteer at an NGO..."
                 className="w-full px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/[0.08] text-slate-900 dark:text-white placeholder-slate-400 text-sm focus:ring-2 focus:ring-violet-500"
               />
             </div>
@@ -681,7 +829,7 @@ export default function AssessmentPage() {
           <div className="space-y-6">
             <div>
               <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-                Skills & Proficiency
+                Skills & Proficiency<Req />
               </h2>
               <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 flex flex-wrap items-center gap-1.5">
                 <span>Tap on skills to cycle proficiency:</span>
@@ -743,6 +891,9 @@ export default function AssessmentPage() {
             {!skillQuery && (
               <div className="flex flex-wrap gap-2" role="tablist" aria-label="Skill categories">
                 {[
+                  ...(suggestedSkills.length > 0
+                    ? [{ key: "Suggested", label: `Suggested for ${track?.label}`, count: suggestedSkills.length }]
+                    : []),
                   { key: "All", label: "All", count: catalogSkills.length + customSkills.length },
                   { key: "Selected", label: "My skills", count: Object.keys(selectedSkills).length },
                   ...skillCategoryKeys.map((key) => ({ key, label: SKILL_CATEGORY_LABELS[key], count: skillGroups[key].length })),
@@ -751,10 +902,10 @@ export default function AssessmentPage() {
                     key={cat.key}
                     type="button"
                     role="tab"
-                    aria-selected={skillCategoryFilter === cat.key}
+                    aria-selected={activeSkillTab === cat.key}
                     onClick={() => setSkillCategoryFilter(cat.key)}
                     className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer border ${
-                      skillCategoryFilter === cat.key
+                      activeSkillTab === cat.key
                         ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white border-transparent shadow-md shadow-violet-500/20"
                         : "bg-white dark:bg-white/[0.03] border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:border-violet-300 dark:hover:border-white/[0.15]"
                     }`}
@@ -765,6 +916,12 @@ export default function AssessmentPage() {
                 ))}
               </div>
             )}
+
+            <FieldError id="skills-error" show={missing.skills}>
+              {Object.keys(selectedSkills).length > MAX_SKILLS
+                ? `Pick your strongest ${MAX_SKILLS} skills at most (you have ${Object.keys(selectedSkills).length}).`
+                : `Select at least 3 skills (you have ${Object.keys(selectedSkills).length}).`}
+            </FieldError>
 
             {skillsList.length === 0 && (
               <p className="text-sm text-slate-600 dark:text-slate-400">
@@ -814,11 +971,14 @@ export default function AssessmentPage() {
           <div className="space-y-6">
             <div>
               <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-                Interests & Passions
+                Interests & Passions<Req />
               </h2>
               <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                Select the domains, topics, and industries that genuinely excite you.
+                Pick at least 2 fields, topics or industries that genuinely excite you.
               </p>
+              <FieldError id="interests-error" show={missing.interests}>
+                Pick at least 2 interests (you have {selectedInterests.length}).
+              </FieldError>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
@@ -835,7 +995,14 @@ export default function AssessmentPage() {
                         : "bg-slate-50/70 dark:bg-white/[0.02] border-slate-200 dark:border-white/[0.06] text-slate-700 dark:text-slate-300 hover:border-violet-300 dark:hover:border-white/[0.15] hover:bg-slate-100 dark:hover:bg-white/[0.04]"
                     }`}
                   >
-                    <span>{interest}</span>
+                    <span className="text-left">
+                      {interest}
+                      {suggestedInterests.includes(interest) && (
+                        <span className={`block text-xs font-bold mt-0.5 ${selected ? "text-violet-100" : "text-violet-600 dark:text-violet-400"}`}>
+                          Suggested for you
+                        </span>
+                      )}
+                    </span>
                     <span>{selected ? <Check className="w-4 h-4" /> : <Plus className="w-3.5 h-3.5 text-slate-500" />}</span>
                   </button>
                 );
@@ -857,16 +1024,19 @@ export default function AssessmentPage() {
             </div>
 
             <div className="space-y-4">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                All three questions are required <span className="text-rose-500 font-bold">*</span>
+              </p>
               {/* Question 1 */}
-              <div className="p-5 rounded-2xl bg-slate-50/70 dark:bg-white/[0.02] border border-slate-200/60 dark:border-white/[0.06]">
+              <div className={`p-5 rounded-2xl bg-slate-50/70 dark:bg-white/[0.02] border ${sectionBorder(missing.people_or_tech)}`}>
                 <p className="font-bold text-sm text-slate-900 dark:text-white mb-3">
-                  1. Do you prefer working with people or technology?
+                  1. Do you prefer working with people, or with tools, data and technology?<Req />
                 </p>
                 <div className="grid grid-cols-3 gap-2">
                   {[
-                    { id: "technology", label: "Technology & Code" },
+                    { id: "technology", label: "Tools, Data & Tech" },
                     { id: "balanced", label: "Balanced Blend" },
-                    { id: "people", label: "People & Leadership" },
+                    { id: "people", label: "People & Communication" },
                   ].map((opt) => (
                     <button
                       key={opt.id}
@@ -885,9 +1055,9 @@ export default function AssessmentPage() {
               </div>
 
               {/* Question 2 */}
-              <div className="p-5 rounded-2xl bg-slate-50/70 dark:bg-white/[0.02] border border-slate-200/60 dark:border-white/[0.06]">
+              <div className={`p-5 rounded-2xl bg-slate-50/70 dark:bg-white/[0.02] border ${sectionBorder(missing.creative_or_analytical)}`}>
                 <p className="font-bold text-sm text-slate-900 dark:text-white mb-3">
-                  2. Do you prefer creative or analytical work?
+                  2. Do you prefer creative or analytical work?<Req />
                 </p>
                 <div className="grid grid-cols-3 gap-2">
                   {[
@@ -912,9 +1082,9 @@ export default function AssessmentPage() {
               </div>
 
               {/* Question 3 */}
-              <div className="p-5 rounded-2xl bg-slate-50/70 dark:bg-white/[0.02] border border-slate-200/60 dark:border-white/[0.06]">
+              <div className={`p-5 rounded-2xl bg-slate-50/70 dark:bg-white/[0.02] border ${sectionBorder(missing.team_or_independent)}`}>
                 <p className="font-bold text-sm text-slate-900 dark:text-white mb-3">
-                  3. Team collaboration vs. deep independent focus?
+                  3. Do you prefer teamwork or working independently?<Req />
                 </p>
                 <div className="grid grid-cols-3 gap-2">
                   {[
@@ -951,20 +1121,38 @@ export default function AssessmentPage() {
               <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
                 Where do you see yourself in the near and distant future?
               </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-2">
+                Only the career area is required <span className="text-rose-500 font-bold">*</span>. The rest helps personalise your roadmap.
+              </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-[0.15em] text-slate-600 dark:text-slate-400 mb-2">
-                  Desired Career Area / Role
+                <label htmlFor="goal-desired-field" className="block text-xs font-bold uppercase tracking-[0.15em] text-slate-600 dark:text-slate-400 mb-2">
+                  Desired Career Area / Role<Req />
                 </label>
                 <input
+                  id="goal-desired-field"
                   type="text"
                   value={goals.desired_field}
                   onChange={(e) => setGoals({ ...goals, desired_field: e.target.value })}
-                  placeholder="e.g. Software Developer, AI Engineer, Data Scientist"
-                  className="w-full px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/[0.08] text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:ring-2 focus:ring-violet-500"
+                  placeholder="e.g. Accountant, Doctor, Designer, Lawyer"
+                  aria-required="true"
+                  aria-invalid={missing.desired_field || undefined}
+                  aria-describedby={missing.desired_field ? "desired-field-error" : undefined}
+                  className={fieldClass(missing.desired_field)}
                 />
+                <FieldError id="desired-field-error" show={missing.desired_field}>
+                  Tell us the career area or role you&apos;re aiming for.
+                </FieldError>
+                {track && (
+                  <SuggestionChips
+                    label="Popular after your programme:"
+                    items={track.roles}
+                    onPick={(role) => setGoals({ ...goals, desired_field: role })}
+                    isChosen={(role) => goals.desired_field.trim().toLowerCase() === role.toLowerCase()}
+                  />
+                )}
               </div>
 
               <div>
@@ -975,7 +1163,7 @@ export default function AssessmentPage() {
                   type="text"
                   value={goals.higher_study_plans}
                   onChange={(e) => setGoals({ ...goals, higher_study_plans: e.target.value })}
-                  placeholder="e.g. MCA, MS in CS, or Direct Placement"
+                  placeholder="e.g. MBA, M.Sc, CA, UPSC, or start working directly"
                   className="w-full px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/[0.08] text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:ring-2 focus:ring-violet-500"
                 />
               </div>
@@ -989,7 +1177,7 @@ export default function AssessmentPage() {
                 rows={2}
                 value={goals.short_term}
                 onChange={(e) => setGoals({ ...goals, short_term: e.target.value })}
-                placeholder="e.g. Master React and Python backend, build 2 production projects..."
+                placeholder="e.g. Finish my degree with distinction, do an internship, learn a new skill..."
                 className="w-full px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/[0.08] text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:ring-2 focus:ring-violet-500"
               />
             </div>
@@ -1002,7 +1190,7 @@ export default function AssessmentPage() {
                 rows={2}
                 value={goals.long_term}
                 onChange={(e) => setGoals({ ...goals, long_term: e.target.value })}
-                placeholder="e.g. Become a Senior Engineer or Tech Lead in an innovative AI startup..."
+                placeholder="e.g. Work as a clinical psychologist, run my own design studio, lead a finance team..."
                 className="w-full px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/[0.08] text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:ring-2 focus:ring-violet-500"
               />
             </div>
@@ -1037,7 +1225,7 @@ export default function AssessmentPage() {
                   step: 1,
                   title: "Academics",
                   main: `${scoredSubjects.length} subject${scoredSubjects.length === 1 ? "" : "s"} · ${academicAverage}% average`,
-                  sub: [educationLevel, stream].filter(Boolean).join(" · "),
+                  sub: [educationLabel(educationLevel), stream].filter(Boolean).join(" · "),
                 },
                 {
                   step: 2,
