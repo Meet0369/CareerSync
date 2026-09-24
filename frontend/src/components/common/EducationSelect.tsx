@@ -6,8 +6,8 @@ import { EDUCATION_GROUPS, isListedEducation } from "@/lib/education";
 const OTHER = "__other__";
 
 /**
- * Education level picker covering school, diploma, UG, PG and doctorate programmes.
- * "Other (not listed)" reveals a text box so any course can be entered by hand.
+ * Education level picker for UG and PG students.
+ * "Other (type your UG/PG course)" reveals a text box for programmes that aren't listed.
  */
 export default function EducationSelect({
   id,
@@ -15,7 +15,7 @@ export default function EducationSelect({
   onChange,
   selectClassName,
   inputClassName,
-  placeholder = "Select your education level",
+  placeholder = "Select your UG / PG programme",
 }: {
   id?: string;
   value: string;
@@ -56,8 +56,8 @@ export default function EducationSelect({
             ))}
           </optgroup>
         ))}
-        <optgroup label="Not in the list?">
-          <option value={OTHER}>Other (type your course)</option>
+        <optgroup label="Your UG / PG course isn't listed?">
+          <option value={OTHER}>Other UG / PG course (type it)</option>
         </optgroup>
       </select>
 
@@ -68,8 +68,8 @@ export default function EducationSelect({
           onChange={(e) => onChange(e.target.value)}
           maxLength={120}
           autoFocus={chooseOther}
-          aria-label="Your course or education level"
-          placeholder="e.g. B.Sc Forensic Science, CA Intermediate, Class 12 (Vocational)"
+          aria-label="Your UG or PG course"
+          placeholder="e.g. B.Sc Forensic Science, M.Sc Food Technology"
           className={inputClassName}
         />
       )}
