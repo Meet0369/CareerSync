@@ -1,0 +1,36 @@
+
+# Please enter the commit message for your changes. Lines starting
+# with '#' will be ignored, and an empty message aborts the commit.
+#
+# On branch master
+# Changes to be committed:
+#	modified:   package-lock.json
+#	modified:   package.json
+#	modified:   src/app/globals.css
+#	modified:   src/app/layout.tsx
+#	modified:   src/app/page.tsx
+#	new file:   src/app/providers.tsx
+#	new file:   src/components/layout/Footer.tsx
+#
+# Changes not staged for commit:
+#	modified:   src/components/layout/Navbar.tsx
+#	modified:   src/types/index.ts
+#
+# Untracked files:
+#	src/app/about/
+#	src/app/assessment/
+#	src/app/careers/
+#	src/app/chat/
+#	src/app/dashboard/
+#	src/app/feedback/
+#	src/app/how-it-works/
+#	src/app/login/
+#	src/app/mentor/
+#	src/app/profile/
+#	src/app/progress/
+#	src/app/register/
+#	src/app/results/
+#	src/app/roadmap/
+#	src/app/settings/
+#	src/app/skill-gap/
+#
