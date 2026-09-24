@@ -1,18 +1,5 @@
-/** Education levels offered at registration, in the assessment and on the profile. */
+/** UG and PG programmes offered at registration, in the assessment and on the profile (CareerSync is for college students). */
 export const EDUCATION_GROUPS: { label: string; options: { value: string; label: string }[] }[] = [
-  {
-    label: "School & Diploma",
-    options: [
-      { value: "School (Class 10)", label: "Class 10 (SSC / Secondary)" },
-      { value: "School (Class 11-12 Science PCM)", label: "Class 11–12 Science (PCM)" },
-      { value: "School (Class 11-12 Science PCB)", label: "Class 11–12 Science (PCB)" },
-      { value: "School (Class 11-12 Commerce)", label: "Class 11–12 Commerce" },
-      { value: "School (Class 11-12 Arts)", label: "Class 11–12 Arts / Humanities" },
-      { value: "Diploma (Polytechnic Engineering)", label: "Diploma / Polytechnic (Engineering)" },
-      { value: "Diploma (Other)", label: "Diploma (Non-engineering)" },
-      { value: "Diploma (ITI)", label: "ITI (Industrial Training)" },
-    ],
-  },
   {
     label: "Undergraduate (UG): Engineering & Computing",
     options: [
@@ -40,6 +27,8 @@ export const EDUCATION_GROUPS: { label: string; options: { value: string; label:
       { value: "Undergraduate (B.Pharm)", label: "B.Pharm (Pharmacy)" },
       { value: "Undergraduate (BAMS/BHMS)", label: "BAMS / BHMS (Ayurveda / Homeopathy)" },
       { value: "Undergraduate (BPT)", label: "BPT (Physiotherapy)" },
+      { value: "Undergraduate (B.Sc Allied Health)", label: "B.Sc (Allied Health / Paramedical)" },
+      { value: "Undergraduate (B.Sc General)", label: "B.Sc (General / Other subjects)" },
     ],
   },
   {
@@ -52,6 +41,8 @@ export const EDUCATION_GROUPS: { label: string; options: { value: string; label:
       { value: "Undergraduate (BA Psychology)", label: "BA (Psychology)" },
       { value: "Undergraduate (BA English/Literature)", label: "BA (English / Literature / Languages)" },
       { value: "Undergraduate (BA Social Sciences)", label: "BA (Political Science / History / Sociology)" },
+      { value: "Undergraduate (BA General)", label: "BA (General / Other subjects)" },
+      { value: "Undergraduate (BSW)", label: "BSW (Social Work)" },
       { value: "Undergraduate (Law)", label: "LLB / BA LLB / BBA LLB (Law)" },
       { value: "Undergraduate (B.Des)", label: "B.Des (Design)" },
       { value: "Undergraduate (BFA)", label: "BFA (Fine Arts)" },
@@ -82,6 +73,7 @@ export const EDUCATION_GROUPS: { label: string; options: { value: string; label:
       { value: "Postgraduate (MBA Marketing)", label: "MBA (Marketing)" },
       { value: "Postgraduate (MBA HR)", label: "MBA (Human Resources)" },
       { value: "Postgraduate (MBA General)", label: "MBA / PGDM (General / Operations)" },
+      { value: "Postgraduate (MBA International Business)", label: "MBA (International Business)" },
       { value: "Postgraduate (M.Com)", label: "M.Com" },
       { value: "Postgraduate (MA Economics)", label: "MA (Economics)" },
       { value: "Postgraduate (MA Psychology)", label: "MA / M.Sc (Psychology)" },
@@ -92,14 +84,9 @@ export const EDUCATION_GROUPS: { label: string; options: { value: string; label:
       { value: "Postgraduate (M.Pharm)", label: "M.Pharm (Pharmacy)" },
       { value: "Postgraduate (MD/MS/MDS)", label: "MD / MS / MDS (Medical & Dental)" },
       { value: "Postgraduate (MPH)", label: "MPH (Public Health)" },
+      { value: "Postgraduate (M.Sc Nursing)", label: "M.Sc (Nursing)" },
+      { value: "Postgraduate (MSW)", label: "MSW (Social Work)" },
       { value: "Postgraduate (M.Ed)", label: "M.Ed (Education)" },
-    ],
-  },
-  {
-    label: "Doctorate & Beyond",
-    options: [
-      { value: "Doctorate (PhD)", label: "PhD / Doctorate" },
-      { value: "Graduate (Working Professional)", label: "Graduated, now working" },
     ],
   },
 ];
