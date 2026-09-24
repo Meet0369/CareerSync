@@ -32,7 +32,7 @@ CAREER_EXTRAS: dict[str, dict] = {
                     ),
                 },
                 {
-                    "period": "3–8 years",
+                    "period": "Next 3–8 years",
                     "outlook": (
                         "Routine CRUD features and simple integrations will be largely generated, so the developer's job shifts "
                         "towards system design, specifying behaviour precisely, reviewing AI output and owning reliability and security. "
@@ -41,7 +41,7 @@ CAREER_EXTRAS: dict[str, dict] = {
                     ),
                 },
                 {
-                    "period": "8+ years (the long run)",
+                    "period": "Beyond 8 years (the long run)",
                     "outlook": (
                         "The role is likely to look closer to today's senior engineer or architect: deciding what should be built, "
                         "how parts fit together and how to verify that software is correct, safe and maintainable. "
@@ -257,7 +257,7 @@ CAREER_EXTRAS: dict[str, dict] = {
                     ),
                 },
                 {
-                    "period": "3–8 years",
+                    "period": "Next 3–8 years",
                     "outlook": (
                         "Tools will automate much of model selection, hyperparameter tuning and pipeline boilerplate. "
                         "The valuable work moves to evaluation, data quality, safety, cost and latency optimisation, and integrating AI into real "
@@ -265,7 +265,7 @@ CAREER_EXTRAS: dict[str, dict] = {
                     ),
                 },
                 {
-                    "period": "8+ years (the long run)",
+                    "period": "Beyond 8 years (the long run)",
                     "outlook": (
                         "'AI engineer' may stop being a separate title as AI becomes part of most software, much like 'web developer' blended into general engineering. "
                         "Specialists will remain in research, model infrastructure, safety and evaluation, while many others become software or product "
@@ -478,7 +478,7 @@ CAREER_EXTRAS: dict[str, dict] = {
                     ),
                 },
                 {
-                    "period": "3–8 years",
+                    "period": "Next 3–8 years",
                     "outlook": (
                         "AutoML and AI agents will handle much of routine model building and exploratory analysis. "
                         "Data scientists will spend more time on experiment design, causal inference, data quality and explaining uncertainty to decision-makers. "
@@ -486,7 +486,7 @@ CAREER_EXTRAS: dict[str, dict] = {
                     ),
                 },
                 {
-                    "period": "8+ years (the long run)",
+                    "period": "Beyond 8 years (the long run)",
                     "outlook": (
                         "The generalist 'data scientist' title may split further into decision scientists, ML engineers and analytics leaders. "
                         "What stays human is deciding which questions matter, designing trustworthy studies, and being accountable for conclusions that affect people and money. "
@@ -692,7 +692,7 @@ CAREER_EXTRAS: dict[str, dict] = {
                     ),
                 },
                 {
-                    "period": "3–8 years",
+                    "period": "Next 3–8 years",
                     "outlook": (
                         "AI tools will generate much of the Terraform, Kubernetes configuration and troubleshooting steps. "
                         "Engineers will spend more time on architecture, cost optimisation (FinOps), security, compliance and running AI workloads that need GPUs. "
@@ -700,7 +700,7 @@ CAREER_EXTRAS: dict[str, dict] = {
                     ),
                 },
                 {
-                    "period": "8+ years (the long run)",
+                    "period": "Beyond 8 years (the long run)",
                     "outlook": (
                         "Cloud engineering will likely merge further with platform engineering, security and reliability engineering. "
                         "Routine provisioning becomes largely automated, but designing resilient systems, handling major incidents and making cost and risk trade-offs stay human. "
@@ -908,7 +908,7 @@ CAREER_EXTRAS: dict[str, dict] = {
                     ),
                 },
                 {
-                    "period": "3–8 years",
+                    "period": "Next 3–8 years",
                     "outlook": (
                         "AI tools will write pipeline configuration, suggest fixes for failed builds and help triage alerts. "
                         "The job shifts towards designing internal developer platforms, securing the software supply chain and improving reliability using service-level objectives. "
@@ -916,7 +916,7 @@ CAREER_EXTRAS: dict[str, dict] = {
                     ),
                 },
                 {
-                    "period": "8+ years (the long run)",
+                    "period": "Beyond 8 years (the long run)",
                     "outlook": (
                         "'DevOps engineer' as a title may fade as the practices become part of every engineering role, with specialists moving into platform, reliability and security engineering. "
                         "Automated remediation will handle many routine incidents, but humans will still lead major outages, design resilient systems and decide trade-offs between speed and risk. "
@@ -1124,14 +1124,14 @@ CAREER_EXTRAS: dict[str, dict] = {
                     ),
                 },
                 {
-                    "period": "3–8 years",
+                    "period": "Next 3–8 years",
                     "outlook": (
                         "AI will automate much of first-level alert triage and log analysis, while attackers also use AI to scale phishing and find vulnerabilities. "
                         "Analysts will spend more time on threat hunting, investigating complex incidents, cloud and identity security, and securing AI systems themselves."
                     ),
                 },
                 {
-                    "period": "8+ years (the long run)",
+                    "period": "Beyond 8 years (the long run)",
                     "outlook": (
                         "Security will be built into every engineering and business function, with specialists focusing on adversarial thinking, incident command, risk and governance. "
                         "Because attackers adapt continuously, human creativity and judgement stay essential even as tools improve. "
@@ -1322,7 +1322,7 @@ CAREER_EXTRAS: dict[str, dict] = {
                     ),
                 },
                 {
-                    "period": "3–8 years",
+                    "period": "Next 3–8 years",
                     "outlook": (
                         "Much production UI work, such as screen variations and component layouts, will be generated from design systems. "
                         "Designers will spend more time on user research, defining problems, designing AI-powered experiences and ensuring accessibility and trust. "
@@ -1330,7 +1330,7 @@ CAREER_EXTRAS: dict[str, dict] = {
                     ),
                 },
                 {
-                    "period": "8+ years (the long run)",
+                    "period": "Beyond 8 years (the long run)",
                     "outlook": (
                         "The role is likely to merge with product strategy, becoming closer to product design leadership where designers decide what experience should exist and why. "
                         "Interfaces may become more conversational, voice-based and adaptive, which needs designers who understand human behaviour deeply. "
@@ -1517,14 +1517,14 @@ CAREER_EXTRAS: dict[str, dict] = {
                     ),
                 },
                 {
-                    "period": "3–8 years",
+                    "period": "Next 3–8 years",
                     "outlook": (
                         "AI tools will draft PRDs, summarise user feedback and run routine analyses, so PMs will spend more time on strategy, customer understanding and decision-making. "
                         "Smaller teams with AI support mean each PM may own larger areas. Understanding AI capabilities, limits and risks becomes core to the role."
                     ),
                 },
                 {
-                    "period": "8+ years (the long run)",
+                    "period": "Beyond 8 years (the long run)",
                     "outlook": (
                         "The boundaries between product manager, designer and engineer may blur, with small teams where each person covers more ground. "
                         "The durable core of product management is deciding what problem is worth solving, aligning people and taking responsibility for outcomes, which remains human. "
@@ -1708,7 +1708,7 @@ CAREER_EXTRAS: dict[str, dict] = {
                     ),
                 },
                 {
-                    "period": "3–8 years",
+                    "period": "Next 3–8 years",
                     "outlook": (
                         "Routine reporting and dashboard maintenance will be heavily automated by self-serve AI analytics. "
                         "Analysts who move towards analytics engineering, experimentation, domain expertise or data science will have stronger prospects. "
@@ -1716,7 +1716,7 @@ CAREER_EXTRAS: dict[str, dict] = {
                     ),
                 },
                 {
-                    "period": "8+ years (the long run)",
+                    "period": "Beyond 8 years (the long run)",
                     "outlook": (
                         "The 'report builder' part of the role is likely to largely disappear, while the 'decision partner' part grows. "
                         "Long-term, data analysts may merge into roles like business analyst, analytics engineer or domain specialist with strong data skills. "
@@ -1902,7 +1902,7 @@ CAREER_EXTRAS: dict[str, dict] = {
                     ),
                 },
                 {
-                    "period": "3–8 years",
+                    "period": "Next 3–8 years",
                     "outlook": (
                         "AI will extract data from filings, build first-draft models and write summaries of earnings calls. "
                         "Analysts will focus on checking assumptions, understanding industries deeply, assessing risk and advising decision-makers. "
@@ -1910,7 +1910,7 @@ CAREER_EXTRAS: dict[str, dict] = {
                     ),
                 },
                 {
-                    "period": "8+ years (the long run)",
+                    "period": "Beyond 8 years (the long run)",
                     "outlook": (
                         "Routine number-crunching roles are likely to shrink, while advisory, risk and strategy roles remain. "
                         "The analyst of the future looks more like an advisor who combines financial reasoning, technology and trust with clients or leadership. "
@@ -2095,7 +2095,7 @@ CAREER_EXTRAS: dict[str, dict] = {
                     ),
                 },
                 {
-                    "period": "3–8 years",
+                    "period": "Next 3–8 years",
                     "outlook": (
                         "AI will draft requirements, user stories, process maps and meeting summaries. "
                         "BAs will focus more on facilitating decisions, redesigning processes around AI and automation, and validating that solutions actually deliver value. "
@@ -2103,7 +2103,7 @@ CAREER_EXTRAS: dict[str, dict] = {
                     ),
                 },
                 {
-                    "period": "8+ years (the long run)",
+                    "period": "Beyond 8 years (the long run)",
                     "outlook": (
                         "The BA role is likely to blend with product management, process automation and data analysis, becoming more of a transformation or solution consultant. "
                         "Understanding how organisations work, negotiating between stakeholders and managing change are deeply human skills that stay in demand. "
@@ -2291,7 +2291,7 @@ CAREER_EXTRAS: dict[str, dict] = {
                     ),
                 },
                 {
-                    "period": "3–8 years",
+                    "period": "Next 3–8 years",
                     "outlook": (
                         "Building software becomes cheaper still, so advantage shifts to distribution, customer trust, proprietary data and deep domain understanding. "
                         "Opportunities are likely in areas like AI-enabled services, vernacular-language products, healthcare, agriculture, climate and financial inclusion for Bharat. "
@@ -2299,7 +2299,7 @@ CAREER_EXTRAS: dict[str, dict] = {
                     ),
                 },
                 {
-                    "period": "8+ years (the long run)",
+                    "period": "Beyond 8 years (the long run)",
                     "outlook": (
                         "Company building may involve very small teams achieving what once needed hundreds of people, making entrepreneurship more accessible. "
                         "What stays human is spotting real problems, earning customer trust, making hard decisions under uncertainty and building a team culture. "
@@ -2469,3 +2469,8 @@ CAREER_EXTRAS: dict[str, dict] = {
         ],
     },
 }
+
+# Extras for careers in the other fields
+from app.recommendation.fields import FIELD_EXTRAS  # noqa: E402
+
+CAREER_EXTRAS.update(FIELD_EXTRAS)

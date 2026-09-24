@@ -1,4 +1,7 @@
-from app.ai.grounded import answer_from_data
+from datetime import date
+
+from app.ai.gemini import _grounding
+from app.ai.grounded import answer_from_data, horizon_years
 from app.recommendation.career_data import CAREERS
 from app.recommendation.career_extras import CAREER_EXTRAS
 from app.routes.roadmap import _personal_summary, _step_note
@@ -30,7 +33,26 @@ def test_every_career_has_curated_extras():
 def test_mentor_answers_future_questions_from_outlook():
     reply = answer_from_data("What is the future of data scientist in 10 years?", CTX)
     assert reply.startswith("### The future of Data Scientist")
-    assert "8+ years" in reply
+    year = date.today().year
+    assert f"Next 3–8 years ({year + 3}–{year + 8})" in reply
+    assert f"Beyond 8 years (the long run) ({year + 8} onwards)" in reply
+
+
+def test_every_outlook_covers_near_mid_and_long_term():
+    for name, extras in CAREER_EXTRAS.items():
+        periods = [h["period"] for h in extras["future_outlook"]["horizons"]]
+        assert periods == ["Next 1–3 years", "Next 3–8 years", "Beyond 8 years (the long run)"], name
+        assert extras["future_outlook"].get("ai_impact"), name
+
+
+def test_horizon_years_are_calendar_ranges():
+    assert [horizon_years(i, date(2026, 5, 1)) for i in range(3)] == ["2026–2029", "2029–2034", "2034 onwards"]
+
+
+def test_gemini_prompt_includes_target_career_outlook():
+    text = _grounding(CTX)
+    assert "Career outlook for Data Scientist" in text
+    assert "Beyond 8 years" in text and "AI impact" in text
 
 
 def test_mentor_lists_real_courses():

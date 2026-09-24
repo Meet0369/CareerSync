@@ -8,6 +8,7 @@ import Logo from "@/components/common/Logo";
 import AuthShowcase from "@/components/auth/AuthShowcase";
 import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
 import { getPostLoginRedirect } from "@/lib/config";
+import { destinationAfterSignIn } from "@/lib/postSignIn";
 import { consumeExpiredFlag } from "@/lib/session";
 import {
   Sparkles,
@@ -64,7 +65,8 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await login(email, password, rememberMe);
-      router.push(getPostLoginRedirect());
+      // New students go straight to the assessment; returning ones to their dashboard
+      router.push(await destinationAfterSignIn());
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Invalid credentials. Please check your email and password.");
     } finally {
@@ -86,7 +88,7 @@ export default function LoginPage() {
   };
 
   const { signInWithGoogle, googleLoading } = useGoogleSignIn({
-    onSuccess: () => router.push(getPostLoginRedirect()),
+    onSuccess: async () => router.push(await destinationAfterSignIn()),
     onError: setError,
   });
 
@@ -138,8 +140,11 @@ export default function LoginPage() {
               <div role="status" className="mb-5 p-3.5 rounded-2xl bg-violet-500/10 border border-violet-500/20 text-violet-800 dark:text-violet-200 text-xs sm:text-sm flex items-start gap-2.5">
                 <Info className="w-4 h-4 flex-shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
-                  This tab is signed in as <strong>{user.email}</strong>. Signing in below switches only this tab to
-                  another account; your other tabs stay as they are.
+                  You&apos;re already signed in as <strong>{user.email}</strong>.{" "}
+                  <Link href="/dashboard" className="font-semibold underline">
+                    Go to your dashboard
+                  </Link>{" "}
+                  or sign in with a different account below.
                 </span>
               </div>
             )}

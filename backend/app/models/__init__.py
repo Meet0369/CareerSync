@@ -142,6 +142,7 @@ class Career(Base):
     name = Column(String(150), unique=True, nullable=False)
     description = Column(Text)
     category = Column(String(100))
+    field = Column(String(100))  # broad field, e.g. "Healthcare & Life Sciences"
     required_skills = Column(JSON)  # list of {skill, level}
     education_requirements = Column(JSON)
     average_salary_range = Column(String(100))

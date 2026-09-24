@@ -183,6 +183,7 @@ class CareerResponse(BaseModel):
     name: str
     description: Optional[str] = None
     category: Optional[str] = None
+    field: Optional[str] = None
     required_skills: Optional[List[Dict]] = None
     education_requirements: Optional[List[str]] = None
     average_salary_range: Optional[str] = None
@@ -205,6 +206,7 @@ class CareerMatchResponse(BaseModel):
     career_id: str
     career_name: Optional[str] = None
     career_category: Optional[str] = None
+    career_field: Optional[str] = None
     career_description: Optional[str] = None
     match_percentage: float
     explanation: Optional[str] = None

@@ -4,6 +4,8 @@ Used before the generic rule-based replies so the mentor stays useful without an
 Each function returns None when the question isn't one it can answer from data.
 """
 
+import re
+from datetime import date
 from typing import Dict, List, Optional
 
 _OUTLOOK_WORDS = ["future", "outlook", "scope", "demand", "10 years", "long term", "long-term", "replace", "automation", "ai take", "will ai", "safe career", "next decade"]
@@ -17,9 +19,20 @@ def _mentions(msg: str, words: List[str]) -> bool:
 
 
 def _career_in_message(msg: str, catalog: Dict[str, Dict]) -> Optional[str]:
-    """Longest career name mentioned in the message, e.g. 'data scientist'."""
-    hits = [name for name in catalog if name.lower() in msg or name.lower().split(" /")[0] in msg]
+    """Longest career name mentioned in the message, e.g. 'data scientist' or 'doctor' for 'Doctor (Medical Officer)'."""
+
+    def short_forms(name: str) -> List[str]:
+        base = re.sub(r"\s*\(.*?\)", "", name.lower()).strip()  # drop "(Medical Officer)", "(IAS/IPS)"
+        return [name.lower(), base, base.split(" /")[0].strip()]
+
+    hits = [name for name in catalog if any(form and form in msg for form in short_forms(name))]
     return max(hits, key=len) if hits else None
+
+
+def horizon_years(idx: int, today: Optional[date] = None) -> str:
+    """Calendar years for outlook horizon 0 (next 1–3 years), 1 (3–8 years) or 2 (beyond 8 years)."""
+    year = (today or date.today()).year
+    return [f"{year}–{year + 3}", f"{year + 3}–{year + 8}", f"{year + 8} onwards"][min(idx, 2)]
 
 
 def _format_resource(r: Dict) -> str:
@@ -39,8 +52,8 @@ def answer_from_data(message: str, ctx: Dict) -> Optional[str]:
     if _mentions(msg, _OUTLOOK_WORDS) and info.get("outlook"):
         o = info["outlook"]
         lines = [f"### The future of {career}", o.get("summary", ""), ""]
-        for h in o.get("horizons", []):
-            lines.append(f"**{h['period']}:** {h['outlook']}")
+        for idx, h in enumerate(o.get("horizons", [])):
+            lines.append(f"**{h['period']} ({horizon_years(idx)}):** {h['outlook']}")
             lines.append("")
         if o.get("ai_impact"):
             lines += ["### How AI changes it", o["ai_impact"], ""]

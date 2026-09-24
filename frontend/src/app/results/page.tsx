@@ -20,7 +20,7 @@ import {
   Sparkles,
   Filter,
 } from "lucide-react";
-import FutureOutlookCard from "@/components/career/FutureOutlookCard";
+import FutureOutlookCard, { TrendBadge } from "@/components/career/FutureOutlookCard";
 import FormattedMessage from "@/components/ui/FormattedMessage";
 
 
@@ -61,15 +61,17 @@ export default function ResultsPage() {
     }
   };
 
+  // Tabs group matches by broad field (Healthcare, Finance...), ordered by each field's best match
+  const fieldOf = (m: CareerMatch) => m.career_field || m.career_category || "Other";
   const domainTabs = [
     { id: "all", label: "All" },
-    ...Array.from(new Set(matches.map((m) => m.career_category).filter((c): c is string => Boolean(c)))).map((c) => ({ id: c, label: c })),
+    ...Array.from(new Set(matches.map(fieldOf))).map((c) => ({ id: c, label: c })),
   ];
 
   const filteredMatches =
     activeDomainTab === "all"
       ? matches
-      : matches.filter((m) => m.career_category === activeDomainTab);
+      : matches.filter((m) => fieldOf(m) === activeDomainTab);
 
   // Keep the selection inside the current filter, defaulting to the top match
   const selectedMatch: CareerMatch | null =
@@ -169,10 +171,10 @@ export default function ResultsPage() {
       <div className="flex flex-wrap gap-2 mb-6">
         <div className="flex items-center gap-1.5 mr-2 text-slate-500">
           <Filter className="w-3.5 h-3.5" />
-          <span className="text-xs font-bold uppercase tracking-wider">Domain:</span>
+          <span className="text-xs font-bold uppercase tracking-wider">Field:</span>
         </div>
         {domainTabs.map((tab) => {
-          const count = tab.id === "all" ? matches.length : matches.filter((m) => m.career_category === tab.id).length;
+          const count = tab.id === "all" ? matches.length : matches.filter((m) => fieldOf(m) === tab.id).length;
           if (count === 0 && tab.id !== "all") return null;
           return (
             <button
@@ -204,12 +206,22 @@ export default function ResultsPage() {
               const isSelected = selectedMatch?.career_id === match.career_id;
               const isTop = idx === 0;
               const pct = Math.min(100, Math.max(10, match.match_percentage));
+              const outlook = careerList?.find((c) => c.id === match.career_id)?.future_outlook;
 
               return (
                 <div
                   key={match.id}
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={isSelected}
                   onClick={() => setSelectedId(match.career_id)}
-                  className={`cursor-pointer p-5 rounded-3xl border transition-all duration-300 ${
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelectedId(match.career_id);
+                    }
+                  }}
+                  className={`cursor-pointer focus-visible:outline-2 focus-visible:outline-violet-500 p-5 rounded-3xl border transition-all duration-300 ${
                     isSelected
                       ? "bg-white dark:bg-white/[0.05] border-violet-500/40 ring-1 ring-violet-500/20 shadow-md"
                       : "bg-white/80 dark:bg-white/[0.02] border-slate-200/80 dark:border-white/[0.06] hover:bg-white dark:hover:bg-white/[0.04] hover:border-slate-300 dark:hover:border-white/[0.12] shadow-sm"
@@ -229,6 +241,22 @@ export default function ResultsPage() {
                       <p className="text-xs text-slate-500 dark:text-slate-400 capitalize mt-0.5">
                         {match.career_category}
                       </p>
+
+                      {/* Where this career is heading, at a glance */}
+                      {outlook && (
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                          <TrendBadge trend={outlook.demand_trend} />
+                          {outlook.automation_exposure && (
+                            <span className="text-xs text-slate-600 dark:text-slate-400">
+                              {outlook.automation_exposure === "high"
+                                ? "Role changing fast with AI"
+                                : outlook.automation_exposure === "medium"
+                                ? "Partly reshaped by AI"
+                                : "Low AI automation risk"}
+                            </span>
+                          )}
+                        </div>
+                      )}
 
                       {/* Interest Alignment Badge */}
                       {match.interest_alignment_reason && (
@@ -435,7 +463,7 @@ export default function ResultsPage() {
                     href={`/careers/${details.id}`}
                     className="inline-flex items-center gap-1.5 text-sm font-semibold text-violet-700 dark:text-violet-300 hover:underline px-2"
                   >
-                    Full outlook, career stages and AI impact
+                    Full outlook and career stages
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
                   </Link>
                 </div>

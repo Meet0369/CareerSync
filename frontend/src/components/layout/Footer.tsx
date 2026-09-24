@@ -18,14 +18,14 @@ const FOOTER_COLUMNS: { title: string; links: { href: string; label: string }[] 
     ],
   },
   {
-    title: "Career Tracks",
+    title: "Career Fields",
     links: [
-      { href: "/careers?q=Software%20Developer", label: "Software Developer" },
-      { href: "/careers?q=AI%2FML", label: "AI/ML Engineer" },
-      { href: "/careers?q=Data%20Scientist", label: "Data Scientist" },
-      { href: "/careers?q=Cloud", label: "Cloud Engineer" },
-      { href: "/careers?q=Cybersecurity", label: "Cybersecurity Analyst" },
-      { href: "/careers?q=Product%20Manager", label: "Product Manager" },
+      { href: "/careers?field=Technology%20%26%20IT", label: "Technology & IT" },
+      { href: "/careers?field=Finance%20%26%20Commerce", label: "Finance & Commerce" },
+      { href: "/careers?field=Healthcare%20%26%20Life%20Sciences", label: "Healthcare & Life Sciences" },
+      { href: "/careers?field=Core%20Engineering", label: "Core Engineering" },
+      { href: "/careers?field=Law%20%26%20Public%20Service", label: "Law & Public Service" },
+      { href: "/careers?field=Design%20%26%20Creative%20Arts", label: "Design & Creative Arts" },
     ],
   },
   {

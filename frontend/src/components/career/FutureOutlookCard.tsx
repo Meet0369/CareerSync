@@ -14,6 +14,12 @@ const EXPOSURE_LABEL: Record<string, string> = {
   high: "High automation exposure",
 };
 
+/** Calendar years for horizon 0 (next 1–3 years), 1 (3–8 years) and 2 (beyond 8 years). */
+function horizonYears(idx: number): string {
+  const year = new Date().getFullYear();
+  return [`${year}–${year + 3}`, `${year + 3}–${year + 8}`, `${year + 8} onwards`][Math.min(idx, 2)];
+}
+
 export function TrendBadge({ trend }: { trend?: string }) {
   if (!trend) return null;
   return (
@@ -28,7 +34,10 @@ export function TrendBadge({ trend }: { trend?: string }) {
   );
 }
 
-/** How the career is expected to evolve: near term, medium term and the long run. */
+/**
+ * How the career is expected to evolve over the next 1–3 years, 3–8 years and beyond 8 years,
+ * plus how AI changes it. `compact` (results page) leaves out the career stages.
+ */
 export default function FutureOutlookCard({
   careerName,
   outlook,
@@ -63,12 +72,13 @@ export default function FutureOutlookCard({
               <span className="w-6 h-6 rounded-full bg-violet-600 text-white flex items-center justify-center text-xs">{idx + 1}</span>
               {h.period}
             </span>
+            <span className="block mt-1 ml-8 text-xs font-semibold text-slate-500 dark:text-slate-400">{horizonYears(idx)}</span>
             <p className="mt-2 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">{h.outlook}</p>
           </li>
         ))}
       </ol>
 
-      {!compact && (
+      {Boolean(outlook.ai_impact || outlook.future_proof_skills?.length) && (
         <div className="grid gap-4 md:grid-cols-2">
           {outlook.ai_impact && (
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/[0.06]">

@@ -16,6 +16,7 @@ except ImportError:  # extras are optional
 _ADDED_COLUMNS = [
     ("careers", "future_outlook", "JSON"),
     ("careers", "career_progression", "JSON"),
+    ("careers", "field", "VARCHAR(100)"),
     ("roadmaps", "summary", "TEXT"),
     ("roadmap_steps", "details", "JSON"),
 ]
@@ -32,6 +33,7 @@ def _career_fields(career_data: dict) -> dict:
     return {
         "description": career_data["description"],
         "category": career_data["category"],
+        "field": career_data.get("field"),
         "required_skills": career_data["required_skills"],
         "education_requirements": career_data["education_requirements"],
         "average_salary_range": career_data.get("average_salary_range"),

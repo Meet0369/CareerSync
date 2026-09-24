@@ -38,6 +38,7 @@ def get_dashboard(user: User = Depends(get_current_user), db: Session = Depends(
             career_id=m.career_id,
             career_name=c.name,
             career_category=c.category,
+            career_field=c.field,
             career_description=c.description,
             match_percentage=m.match_percentage,
             explanation=m.explanation,

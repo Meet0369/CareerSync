@@ -97,7 +97,7 @@ export default function CareerDetailPage({ params }: { params: Promise<{ id: str
           <div className="space-y-4 max-w-3xl">
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-violet-100 dark:bg-violet-500/15 border border-violet-200 dark:border-violet-500/30 text-violet-700 dark:text-violet-300">
-                {career.category}
+                {[career.field, career.category].filter(Boolean).join(" · ")}
               </span>
               <TrendBadge trend={career.future_outlook?.demand_trend} />
             </div>

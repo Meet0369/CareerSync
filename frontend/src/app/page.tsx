@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
+import { api } from "@/services/api";
+import { useApiData } from "@/hooks/useApiData";
 import {
   BookOpen,
   BarChart3,
@@ -74,7 +76,7 @@ const howItWorks = [
 ];
 
 const stats = [
-  { value: "12", label: "Career Paths Profiled" },
+  { value: "", label: "Career Paths Profiled" },
   { value: "5", label: "Scoring Factors, Fully Explained" },
   { value: "Free", label: "Learning Roadmaps & Resources" },
   { value: "< 10 min", label: "Assessment Completion" },
@@ -82,28 +84,36 @@ const stats = [
 
 const interactiveRoles = [
   {
-    id: "swe",
-    name: "Full-Stack Software Engineer",
-    category: "Software & Web Engineering",
+    id: "ca",
+    name: "Chartered Accountant",
+    category: "Finance & Commerce",
+    baseScore: 84,
+    skills: ["Accounting & Bookkeeping", "Taxation (GST & Income Tax)", "Auditing", "Excel & Spreadsheets"],
+    growthSkills: ["Financial Analysis", "Tally & Accounting Software"],
+  },
+  {
+    id: "nurse",
+    name: "Registered Nurse",
+    category: "Healthcare & Life Sciences",
     baseScore: 88,
-    skills: ["TypeScript", "React", "Node.js", "System Design", "SQL"],
-    growthSkills: ["Distributed Systems", "Cloud Deployment"],
+    skills: ["Patient Care", "Pharmacology", "First Aid & Emergency Care", "Communication"],
+    growthSkills: ["Clinical Research", "Public Health"],
   },
   {
-    id: "cloud",
-    name: "Cloud Solutions Architect",
-    category: "Infrastructure & DevOps",
-    baseScore: 92,
-    skills: ["Cloud Platforms", "Docker", "Kubernetes", "Linux", "Networking"],
-    growthSkills: ["Terraform / IaC", "Cost Optimization"],
+    id: "design",
+    name: "Graphic Designer",
+    category: "Design & Creative Arts",
+    baseScore: 82,
+    skills: ["Graphic Design", "Adobe Photoshop & Illustrator", "Illustration & Drawing", "Creativity & Innovation"],
+    growthSkills: ["Brand Management", "Animation & Motion Graphics"],
   },
   {
-    id: "data",
-    name: "Data Scientist & Analytics",
-    category: "Data Science & Intelligence",
-    baseScore: 85,
-    skills: ["Python", "SQL", "Statistical Modeling", "Data Wrangling", "Pandas"],
-    growthSkills: ["Machine Learning Pipelines", "BigQuery"],
+    id: "swe",
+    name: "Software Developer",
+    category: "Technology & IT",
+    baseScore: 86,
+    skills: ["Programming", "Data Structures & Algorithms", "SQL", "Git"],
+    growthSkills: ["Cloud Computing", "Software Testing & QA"],
   },
 ];
 
@@ -113,8 +123,8 @@ const faqs = [
     a: "CareerSync uses a multi-factor competency framework that objectively evaluates five dimensions: Core Skills (40%), Domain Interests (25%), Academic Records (15%), Work Style Preferences (10%), and Career Goals (10%). Every calculation is transparently broken down so you can see exactly why a role was recommended.",
   },
   {
-    q: "Can I use CareerSync if I am transitioning from a non-technical background?",
-    a: "Yes. CareerSync is built for both university students and career switchers. The diagnostic assessment identifies transferable strengths and maps out step-by-step learning roadmaps to close any technical skill gaps from scratch.",
+    q: "Is CareerSync only for engineering or computer science students?",
+    a: "No. CareerSync is for UG and PG students in every stream: commerce, science, arts, healthcare, law, design, engineering and more. The assessment covers skills from all these fields, and careers range from chartered accountant and nurse to civil services, architecture, journalism and software development.",
   },
   {
     q: "Are the learning roadmaps and resources free?",
@@ -139,6 +149,16 @@ export default function HomePage() {
   const [activeRoleIdx, setActiveRoleIdx] = useState(0);
   const [bonusSkillAdded, setBonusSkillAdded] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const { data: careerList } = useApiData(api.career.list, "");
+  const fieldCount = new Set((careerList ?? []).map((c) => c.field).filter(Boolean)).size;
+  const liveStats = stats.map((stat) =>
+    stat.label === "Career Paths Profiled"
+      ? {
+          value: careerList ? String(careerList.length) : "…",
+          label: fieldCount > 1 ? `Career Paths in ${fieldCount} Fields` : stat.label,
+        }
+      : stat
+  );
 
   const handleDemo = async () => {
     setDemoLoading(true);
@@ -158,23 +178,30 @@ export default function HomePage() {
   return (
     <div className="relative min-h-screen overflow-x-hidden">
       {/* ─── Hero Section ─── */}
-      <section className="relative min-h-[90vh] flex items-center justify-center pt-24 pb-20 overflow-hidden">
+      <section className="relative min-h-[max(90vh,56.25vw)] flex items-center justify-center pt-24 pb-20 overflow-hidden">
 
-        {/* ── Background Video ── */}
+        {/* ── Background Video ──
+            On wide screens the hero is at least 16:9 (56.25vw tall) so the whole frame fits. The source has a
+            generator watermark near its bottom-right corner: a 1.14x zoom from the top-left pushes that corner
+            outside the section, which clips it (overflow-hidden), while the title, logo and tagline stay in view. */}
         <video
-          src="/CareerSync-demo.mp4"
+          src="/CarrerSync.mp4"
           autoPlay
           muted
           loop
           playsInline
-          className="absolute inset-0 w-full h-full object-cover -z-20 pointer-events-none"
+          preload="auto"
+          disablePictureInPicture
+          aria-hidden="true"
+          className="absolute inset-0 w-full h-full object-cover object-[35%_top] -z-20 pointer-events-none scale-[1.14] origin-top-left saturate-[1.15] contrast-[1.05] dark:saturate-100 dark:contrast-100"
         />
 
-        {/* ── Dark-mode overlay: deep navy + subtle gradient ── */}
-        <div className="absolute inset-0 -z-10 pointer-events-none hidden dark:block bg-gradient-to-br from-[#02030a]/75 via-[#060818]/70 to-[#0a0520]/75" />
+        {/* ── Dark-mode overlay ── */}
+        {/* Strong behind the headline (left), light on the right so the video stays clearly visible */}
+        <div className="absolute inset-0 -z-10 pointer-events-none hidden dark:block bg-gradient-to-r from-[#02030a]/85 via-[#060818]/55 to-[#0a0520]/15" />
 
-        {/* ── Light-mode overlay: frosted white + soft blue tint ── */}
-        <div className="absolute inset-0 -z-10 pointer-events-none dark:hidden bg-gradient-to-br from-white/78 via-slate-50/72 to-blue-50/70 backdrop-blur-[1px]" />
+        {/* ── Light-mode overlay ── */}
+        <div className="absolute inset-0 -z-10 pointer-events-none dark:hidden bg-gradient-to-r from-white/90 via-white/45 to-transparent" />
 
         {/* ── Ambient Glow Orbs (sit above video, below content) ── */}
         <div className="absolute inset-0 pointer-events-none -z-[5] overflow-hidden">
@@ -203,7 +230,7 @@ export default function HomePage() {
 
             {/* Subheadline */}
             <p className="text-base sm:text-lg text-slate-700 dark:text-slate-300 max-w-2xl mb-10 leading-relaxed drop-shadow-sm">
-              CareerSync analyzes your academic records, technical proficiencies, and personal goals to generate transparent career recommendations and a step-by-step roadmap to mastery.
+              CareerSync looks at your academic record, skills, interests and goals, whatever your stream, and recommends careers across technology, commerce, healthcare, engineering, law, design, media and more, with a step-by-step roadmap for each.
             </p>
 
             {/* CTA Buttons */}
@@ -239,7 +266,7 @@ export default function HomePage() {
       <section className="relative py-14 border-y border-slate-200/80 dark:border-white/[0.08] bg-slate-100/50 dark:bg-[#07080d]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-            {stats.map((stat) => (
+            {liveStats.map((stat) => (
               <div key={stat.label} className="text-center group">
                 <div className="text-3xl sm:text-4xl font-black gradient-text mb-1 group-hover:scale-105 transition-transform duration-300">
                   {stat.value}
@@ -264,7 +291,7 @@ export default function HomePage() {
               Test Drive Career Compatibility
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-400">
-              Select a target career to see how skill proficiencies directly influence your verified match index in real time.
+              Pick a career from any field to see how the skills you build change your match score.
             </p>
           </div>
 
