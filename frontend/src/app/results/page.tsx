@@ -20,23 +20,30 @@ import {
   Sparkles,
   Filter,
 } from "lucide-react";
-import MarketDemandAccordion from "@/components/career/MarketDemandAccordion";
+import FutureOutlookCard from "@/components/career/FutureOutlookCard";
+import FormattedMessage from "@/components/ui/FormattedMessage";
 
-const DOMAIN_TABS = [
-  { id: "all", label: "All Recommended" },
-  { id: "AI & Data Science", label: "AI & Data Science" },
-  { id: "Cloud & DevOps Architecture", label: "Cloud & DevOps" },
-  { id: "Full-Stack & Systems Engineering", label: "Full-Stack Engineering" },
-  { id: "Cybersecurity & Defense", label: "Cybersecurity" },
-  { id: "Product & UI/UX Design", label: "Product & Design" },
-  { id: "Data & Business Analytics", label: "Business Analytics" },
-];
+
+async function loadSnapshot() {
+  const [academics, skills, interests] = await Promise.all([
+    api.profile.getAcademics(),
+    api.profile.getSkills(),
+    api.profile.getInterests(),
+  ]);
+  const scored = academics.filter((a) => typeof a.percentage === "number");
+  const average = scored.length
+    ? Math.round(scored.reduce((sum, a) => sum + (a.percentage ?? 0), 0) / scored.length)
+    : null;
+  return { average, subjects: scored.length, skills: skills.length, interests: interests.length };
+}
 
 export default function ResultsPage() {
   const router = useRouter();
   const { data, loading, error, reload } = useApiData(api.career.getRecommendations, "Failed to load your matches.");
   const matches = data ?? [];
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const { data: careerList } = useApiData(api.career.list, "");
+  const { data: snapshot } = useApiData(loadSnapshot, "");
   const [generatingRoadmap, setGeneratingRoadmap] = useState<string | null>(null);
   const [roadmapError, setRoadmapError] = useState<string | null>(null);
   const [showFormulaModal, setShowFormulaModal] = useState(false);
@@ -53,6 +60,11 @@ export default function ResultsPage() {
       setGeneratingRoadmap(null);
     }
   };
+
+  const domainTabs = [
+    { id: "all", label: "All" },
+    ...Array.from(new Set(matches.map((m) => m.career_category).filter((c): c is string => Boolean(c)))).map((c) => ({ id: c, label: c })),
+  ];
 
   const filteredMatches =
     activeDomainTab === "all"
@@ -107,7 +119,7 @@ export default function ResultsPage() {
             <span className="gradient-text">Matches</span>
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            Category-driven recommendations aligned with your interests and domain expertise.
+            Ranked by how well each career fits your skills, interests, academics, work style and goals.
           </p>
         </div>
 
@@ -128,13 +140,38 @@ export default function ResultsPage() {
         </div>
       </div>
 
+      {snapshot && (
+        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+          <div className="p-4 rounded-2xl bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.08]">
+            <dt className="text-xs text-slate-500 dark:text-slate-400">Academic average</dt>
+            <dd className="font-heading text-2xl font-bold text-slate-900 dark:text-white mt-0.5">
+              {snapshot.average !== null ? `${snapshot.average}%` : "–"}
+            </dd>
+            <dd className="text-xs text-slate-500 dark:text-slate-400">across {snapshot.subjects} subject{snapshot.subjects === 1 ? "" : "s"}</dd>
+          </div>
+          <div className="p-4 rounded-2xl bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.08]">
+            <dt className="text-xs text-slate-500 dark:text-slate-400">Skills assessed</dt>
+            <dd className="font-heading text-2xl font-bold text-slate-900 dark:text-white mt-0.5">{snapshot.skills}</dd>
+          </div>
+          <div className="p-4 rounded-2xl bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.08]">
+            <dt className="text-xs text-slate-500 dark:text-slate-400">Interests</dt>
+            <dd className="font-heading text-2xl font-bold text-slate-900 dark:text-white mt-0.5">{snapshot.interests}</dd>
+          </div>
+          <div className="p-4 rounded-2xl bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.08]">
+            <dt className="text-xs text-slate-500 dark:text-slate-400">Top match</dt>
+            <dd className="font-heading text-lg font-bold text-slate-900 dark:text-white mt-0.5 truncate">{matches[0]?.career_name}</dd>
+            <dd className="text-xs text-violet-700 dark:text-violet-300 font-semibold">{Math.round(matches[0]?.match_percentage ?? 0)}% match</dd>
+          </div>
+        </dl>
+      )}
+
       {/* Domain Category Filter Tabs */}
       <div className="flex flex-wrap gap-2 mb-6">
-        <div className="flex items-center gap-1.5 mr-2 text-slate-400">
+        <div className="flex items-center gap-1.5 mr-2 text-slate-500">
           <Filter className="w-3.5 h-3.5" />
-          <span className="text-[10px] font-bold uppercase tracking-wider">Domain:</span>
+          <span className="text-xs font-bold uppercase tracking-wider">Domain:</span>
         </div>
-        {DOMAIN_TABS.map((tab) => {
+        {domainTabs.map((tab) => {
           const count = tab.id === "all" ? matches.length : matches.filter((m) => m.career_category === tab.id).length;
           if (count === 0 && tab.id !== "all") return null;
           return (
@@ -148,7 +185,7 @@ export default function ResultsPage() {
               }`}
             >
               {tab.label}
-              <span className="ml-1.5 text-[10px] opacity-70">({count})</span>
+              <span className="ml-1.5 text-xs opacity-70">({count})</span>
             </button>
           );
         })}
@@ -181,7 +218,7 @@ export default function ResultsPage() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex-1 min-w-0">
                       {isTop && (
-                        <span className="text-[10px] font-bold uppercase tracking-[0.15em] px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 text-amber-700 dark:text-amber-400 mb-1.5 inline-flex items-center gap-1">
+                        <span className="text-xs font-bold uppercase tracking-[0.15em] px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 text-amber-700 dark:text-amber-400 mb-1.5 inline-flex items-center gap-1">
                           <Star className="w-3 h-3 text-amber-500 fill-amber-500" />
                           <span>Best Match</span>
                         </span>
@@ -195,7 +232,7 @@ export default function ResultsPage() {
 
                       {/* Interest Alignment Badge */}
                       {match.interest_alignment_reason && (
-                        <div className="mt-2 px-2.5 py-1 rounded-lg bg-cyan-50 dark:bg-cyan-500/10 border border-cyan-200 dark:border-cyan-500/20 text-[10px] font-semibold text-cyan-700 dark:text-cyan-300 flex items-center gap-1.5 w-fit">
+                        <div className="mt-2 px-2.5 py-1 rounded-lg bg-cyan-50 dark:bg-cyan-500/10 border border-cyan-200 dark:border-cyan-500/20 text-xs font-semibold text-cyan-700 dark:text-cyan-300 flex items-center gap-1.5 w-fit">
                           <Sparkles className="w-3 h-3" />
                           <span className="line-clamp-1">{match.interest_alignment_reason}</span>
                         </div>
@@ -234,7 +271,7 @@ export default function ResultsPage() {
             })}
 
             {filteredMatches.length === 0 && (
-              <div className="text-center py-10 text-sm text-slate-400">
+              <div className="text-center py-10 text-sm text-slate-500">
                 No recommendations found in this category. Try &quot;All Recommended&quot;.
               </div>
             )}
@@ -290,7 +327,7 @@ export default function ResultsPage() {
                     <span className="text-xl font-black text-slate-900 dark:text-white">
                       {Math.round(selectedMatch.match_percentage)}%
                     </span>
-                    <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Match</span>
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Match</span>
                   </div>
                 </div>
               </div>
@@ -300,11 +337,9 @@ export default function ResultsPage() {
                 <div className="p-5 rounded-2xl bg-violet-50/70 dark:bg-violet-950/20 border border-violet-200/80 dark:border-violet-500/20">
                   <div className="flex items-center gap-2 mb-2 text-violet-700 dark:text-violet-300 text-xs font-bold uppercase tracking-wider">
                     <Sparkles className="w-4 h-4" />
-                    <span>Strategic Role Fit & Alignment</span>
+                    <span>Why this career fits you</span>
                   </div>
-                  <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                    {selectedMatch.explanation}
-                  </p>
+                  <FormattedMessage content={selectedMatch.explanation} />
                 </div>
               )}
 
@@ -325,7 +360,7 @@ export default function ResultsPage() {
                         </li>
                       ))
                     ) : (
-                      <li className="text-slate-400 italic">Foundation alignment detected</li>
+                      <li className="text-slate-500 italic">Foundation alignment detected</li>
                     )}
                   </ul>
                 </div>
@@ -345,7 +380,7 @@ export default function ResultsPage() {
                         </li>
                       ))
                     ) : (
-                      <li className="text-slate-400 italic">Skill gap analysis ready to view</li>
+                      <li className="text-slate-500 italic">Skill gap analysis ready to view</li>
                     )}
                   </ul>
                 </div>
@@ -391,8 +426,21 @@ export default function ResultsPage() {
               </div>
             </div>
 
-            {/* Market Demand Accordion — Below the career detail card */}
-            <MarketDemandAccordion />
+            {(() => {
+              const details = careerList?.find((c) => c.id === selectedMatch.career_id);
+              return details?.future_outlook ? (
+                <div className="space-y-2">
+                  <FutureOutlookCard careerName={details.name} outlook={details.future_outlook} compact />
+                  <Link
+                    href={`/careers/${details.id}`}
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-violet-700 dark:text-violet-300 hover:underline px-2"
+                  >
+                    Full outlook, career stages and AI impact
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </Link>
+                </div>
+              ) : null;
+            })()}
           </div>
         )}
       </div>

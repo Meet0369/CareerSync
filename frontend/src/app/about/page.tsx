@@ -53,7 +53,7 @@ export default function AboutPage() {
         <div className="absolute inset-0 grid-pattern opacity-20" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
         <div className="relative z-10">
-          <span className="text-[10px] font-black uppercase tracking-[0.25em] px-3 py-1.5 rounded-full bg-white/20 text-white inline-block">
+          <span className="text-xs font-black uppercase tracking-[0.25em] px-3 py-1.5 rounded-full bg-white/20 text-white inline-block">
             Our Core Mission
           </span>
           <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white mt-3">
@@ -133,7 +133,7 @@ export default function AboutPage() {
                   <Icon className="w-4 h-4" />
                 </div>
                 <h3 className="font-bold text-slate-900 dark:text-white text-xs">{standard.title}</h3>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">{standard.desc}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{standard.desc}</p>
               </div>
             );
           })}

@@ -192,6 +192,8 @@ class CareerResponse(BaseModel):
     roadmap_template: Optional[List[Dict]] = None
     interests_match: Optional[List[str]] = None
     work_style: Optional[str] = None
+    future_outlook: Optional[Dict[str, Any]] = None
+    career_progression: Optional[List[Dict]] = None
 
     class Config:
         from_attributes = True
@@ -248,6 +250,7 @@ class RoadmapStepResponse(BaseModel):
     estimated_duration: Optional[str] = None
     status: str = "not_started"
     resources: Optional[List[Dict]] = None
+    details: Optional[Dict[str, Any]] = None
 
     class Config:
         from_attributes = True
@@ -259,6 +262,7 @@ class RoadmapResponse(BaseModel):
     career_name: Optional[str] = None
     title: str
     duration: Optional[str] = None
+    summary: Optional[str] = None
     steps: List[RoadmapStepResponse] = []
     progress_percentage: float = 0.0
     created_at: Optional[datetime] = None

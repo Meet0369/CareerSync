@@ -122,7 +122,7 @@ export default function ProgressPage() {
 
               <div className="absolute flex flex-col items-center justify-center">
                 <span className="text-5xl font-black text-slate-900 dark:text-white">{readiness}%</span>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-0.5">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-0.5">
                   Readiness
                 </span>
               </div>
@@ -184,7 +184,7 @@ export default function ProgressPage() {
 
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                        <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                           {m.category}
                         </span>
                       </div>
@@ -200,7 +200,7 @@ export default function ProgressPage() {
                   </div>
 
                   <span
-                    className={`text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full border self-start sm:self-center flex-shrink-0 flex items-center gap-1.5 ${
+                    className={`text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full border self-start sm:self-center flex-shrink-0 flex items-center gap-1.5 ${
                       m.done
                         ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border-emerald-500/30"
                         : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700"

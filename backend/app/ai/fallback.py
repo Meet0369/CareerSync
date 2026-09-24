@@ -103,6 +103,12 @@ class FallbackAIService(AIServiceBase):
         primary_match = career_matches[0] if career_matches else None
         match_str = f" ({primary_match['match_percentage']}% compatibility)" if primary_match else ""
 
+        # Questions we can answer from the student's own roadmap, gaps and career data come first
+        from app.ai.grounded import answer_from_data
+        grounded = answer_from_data(message, student_context)
+        if grounded:
+            return grounded
+
         # 1. GREETING INTENT
         if any(msg_lower == kw or msg_lower.startswith(kw + " ") for kw in ["hello", "hi", "hey", "greetings", "good morning", "good evening", "who are you"]):
             top_career_summary = f"**{target_career}**{match_str}" if target_career else "your target engineering path"

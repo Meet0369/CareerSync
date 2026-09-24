@@ -4,7 +4,8 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from typing import List
 from app.database import get_db
-from app.models import User, ChatMessage, StudentProfile, StudentSkill, StudentInterest, Skill, Interest, CareerMatch, Career
+from app.models import User, ChatMessage, StudentProfile, StudentSkill, StudentInterest, Skill, Interest, CareerMatch, Career, Roadmap
+from app.recommendation.engine import compute_skill_gaps
 from app.schemas import ChatRequest, ChatMessageResponse
 from app.middleware.auth import get_current_user
 from app.ai.service import get_ai_service
@@ -18,14 +19,14 @@ def _build_student_context(db: Session, user: User) -> dict:
     profile = db.query(StudentProfile).filter(StudentProfile.user_id == user.id).first()
     
     student_skills_query = (
-        db.query(Skill.name, StudentSkill.proficiency_level, StudentSkill.verified)
+        db.query(Skill.name, StudentSkill.proficiency_level)
         .join(StudentSkill, StudentSkill.skill_id == Skill.id)
         .filter(StudentSkill.user_id == user.id)
         .all()
     )
     skills = [s[0] for s in student_skills_query]
     skills_detailed = [
-        {"name": s[0], "level": s[1] or "Intermediate", "verified": s[2]}
+        {"name": s[0], "level": s[1] or "intermediate"}
         for s in student_skills_query
     ]
 
@@ -51,8 +52,42 @@ def _build_student_context(db: Session, user: User) -> dict:
         for cm, c in match_query
     ]
 
+    target_career = top_careers[0] if top_careers else ""
+    target_id = match_query[0][1].id if match_query else None
+
+    # Everything the mentor may cite: outlook, curated roadmap and courses for each career
+    career_catalog = {
+        c.name: {"outlook": c.future_outlook, "roadmap": c.roadmap_template}
+        for c in db.query(Career).all()
+    }
+
+    # Most recent roadmap and the first step that isn't finished
+    active_roadmap = None
+    roadmap = (
+        db.query(Roadmap).filter(Roadmap.user_id == user.id).order_by(Roadmap.created_at.desc()).first()
+    )
+    if roadmap:
+        steps = list(roadmap.steps)
+        current = next((s for s in steps if s.status != "completed"), None)
+        career = db.query(Career).filter(Career.id == roadmap.career_id).first()
+        active_roadmap = {
+            "career": career.name if career else "",
+            "completed": sum(1 for s in steps if s.status == "completed"),
+            "total": len(steps),
+            "current_step": {
+                "number": current.step_number,
+                "title": current.title,
+                "description": current.description,
+                "resources": current.resources or [],
+                **(current.details or {}),
+            } if current else None,
+        }
+
     return {
         "name": user.name,
+        "career_catalog": career_catalog,
+        "active_roadmap": active_roadmap,
+        "skill_gaps": compute_skill_gaps(db, user.id, target_id) if target_id else [],
         "education_level": profile.education_level if profile else "",
         "stream": profile.stream if profile else "",
         "skills": skills,
@@ -60,7 +95,7 @@ def _build_student_context(db: Session, user: User) -> dict:
         "interests": interests,
         "top_careers": top_careers,
         "career_matches": career_matches,
-        "target_career": top_careers[0] if top_careers else "",
+        "target_career": target_career,
         "goals": profile.long_term_goals if profile else "",
     }
 
@@ -120,3 +155,13 @@ def get_history(
         .all()
     )
     return messages
+
+
+@router.delete("/history", status_code=204)
+def clear_history(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Start a fresh conversation by deleting the user's chat history."""
+    db.query(ChatMessage).filter(ChatMessage.user_id == user.id).delete()
+    db.commit()

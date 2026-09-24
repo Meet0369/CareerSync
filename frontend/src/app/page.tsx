@@ -274,7 +274,7 @@ export default function HomePage() {
             <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
               <div className="md:col-span-7 space-y-5">
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-500/20">
+                  <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-500/20">
                     {currentRole.category}
                   </span>
                   <h3 className="text-2xl font-black text-slate-900 dark:text-white mt-2">
@@ -367,7 +367,7 @@ export default function HomePage() {
                     <span className="text-3xl font-black text-slate-900 dark:text-white transition-all">
                       {simulatedScore}%
                     </span>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
                       Match Fit
                     </span>
                   </div>
@@ -415,7 +415,7 @@ export default function HomePage() {
                     <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500/15 to-violet-500/15 border border-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
                       <Icon className="w-7 h-7" />
                     </div>
-                    <div className="absolute -top-2 -right-2 w-6 h-6 rounded-lg bg-gradient-to-br from-blue-600 to-violet-600 flex items-center justify-center text-white text-[10px] font-black shadow-md shadow-blue-500/30">
+                    <div className="absolute -top-2 -right-2 w-6 h-6 rounded-lg bg-gradient-to-br from-blue-600 to-violet-600 flex items-center justify-center text-white text-xs font-black shadow-md shadow-blue-500/30">
                       {item.step}
                     </div>
                   </div>
@@ -501,7 +501,7 @@ export default function HomePage() {
                     className="w-full p-5 text-left flex items-center justify-between gap-4 font-bold text-sm sm:text-base text-slate-900 dark:text-white cursor-pointer"
                   >
                     <span>{faq.q}</span>
-                    <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-200 flex-shrink-0 ${isOpen ? "rotate-180 text-blue-600 dark:text-blue-400" : ""}`} />
+                    <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform duration-200 flex-shrink-0 ${isOpen ? "rotate-180 text-blue-600 dark:text-blue-400" : ""}`} />
                   </button>
                   {isOpen && (
                     <div className="px-5 pb-5 pt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed border-t border-slate-100 dark:border-white/[0.04] animate-fade-in">

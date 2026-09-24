@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 from app.config import get_settings
 from app.database.connection import Base, engine, SessionLocal
-from app.database.seed import seed_database
+from app.database.seed import seed_database, ensure_schema
 
 # Import all models so they're registered with Base
 from app.models import (  # noqa: F401
@@ -25,6 +25,7 @@ settings.validate_for_runtime()
 async def lifespan(app: FastAPI):
     """Startup: create tables and seed data."""
     Base.metadata.create_all(bind=engine)
+    ensure_schema(engine)
     print("[OK] Database tables created")
 
     # Seed with initial data

@@ -156,7 +156,7 @@ export default function LoginPage() {
               <div className="absolute inset-0 flex items-center">
                 <div className="w-full h-[1px] bg-slate-200 dark:bg-white/10" />
               </div>
-              <span className="relative px-3 bg-white dark:bg-[#121526] text-[10px] text-slate-500 uppercase tracking-[0.18em] font-bold">
+              <span className="relative px-3 bg-white dark:bg-[#121526] text-xs text-slate-500 uppercase tracking-[0.18em] font-bold">
                 Or Sign In with Email
               </span>
             </div>
@@ -170,7 +170,7 @@ export default function LoginPage() {
                     Email Address
                   </label>
                   {emailTouched && (
-                    <span className="text-[10px] font-semibold">
+                    <span className="text-xs font-semibold">
                       {isEmailValid ? (
                         <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
                           <CheckCircle2 className="w-3 h-3" /> Valid
@@ -183,7 +183,7 @@ export default function LoginPage() {
                 </div>
 
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
                     <Mail className="w-4 h-4" />
                   </div>
                   <input
@@ -216,14 +216,14 @@ export default function LoginPage() {
                     onClick={() => {
                       setShowForgotPassword(true);
                     }}
-                    className="text-[11px] font-semibold text-violet-600 dark:text-violet-400 hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-violet-600 dark:text-violet-400 hover:underline cursor-pointer"
                   >
                     Forgot password?
                   </button>
                 </div>
 
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
                     <Lock className="w-4 h-4" />
                   </div>
                   <input
@@ -238,7 +238,7 @@ export default function LoginPage() {
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer transition-colors"
+                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer transition-colors"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -284,7 +284,7 @@ export default function LoginPage() {
               <div className="absolute inset-0 flex items-center">
                 <div className="w-full h-[1px] bg-slate-200 dark:bg-white/10" />
               </div>
-              <span className="relative px-3 bg-white dark:bg-[#121526] text-[10px] text-slate-500 uppercase tracking-[0.18em] font-bold">
+              <span className="relative px-3 bg-white dark:bg-[#121526] text-xs text-slate-500 uppercase tracking-[0.18em] font-bold">
                 Or Instant Preview
               </span>
             </div>
@@ -305,7 +305,7 @@ export default function LoginPage() {
                 <>
                   <Sparkles className="w-4 h-4 text-blue-600 dark:text-blue-400 group-hover:scale-110 transition-transform" />
                   <span>Explore Demo as <strong>Atmiya Patel</strong></span>
-                  <span className="text-[10px] bg-blue-500/15 text-blue-600 dark:text-blue-400 font-bold px-2 py-0.5 rounded-full ml-1">
+                  <span className="text-xs bg-blue-500/15 text-blue-600 dark:text-blue-400 font-bold px-2 py-0.5 rounded-full ml-1">
                     1-Click
                   </span>
                 </>
@@ -330,7 +330,7 @@ export default function LoginPage() {
             <button
               onClick={() => setShowForgotPassword(false)}
               aria-label="Close"
-              className="absolute top-5 right-5 p-1.5 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors cursor-pointer"
+              className="absolute top-5 right-5 p-1.5 rounded-full text-slate-500 hover:text-slate-700 dark:hover:text-white transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>

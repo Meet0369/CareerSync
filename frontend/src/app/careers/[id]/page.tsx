@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { api } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { useApiData } from "@/hooks/useApiData";
+import FutureOutlookCard, { TrendBadge } from "@/components/career/FutureOutlookCard";
+import ResourceLink from "@/components/career/ResourceLink";
 import { LoadingState, ErrorState, InlineError } from "@/components/ui/PageState";
 import {
   ArrowLeft,
@@ -97,9 +99,7 @@ export default function CareerDetailPage({ params }: { params: Promise<{ id: str
               <span className="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-violet-100 dark:bg-violet-500/15 border border-violet-200 dark:border-violet-500/30 text-violet-700 dark:text-violet-300">
                 {career.category}
               </span>
-              <span className="text-xs font-semibold px-3 py-1 rounded-full bg-cyan-50 dark:bg-cyan-500/10 border border-cyan-200 dark:border-cyan-500/20 text-cyan-700 dark:text-cyan-300">
-                High Market Demand
-              </span>
+              <TrendBadge trend={career.future_outlook?.demand_trend} />
             </div>
 
             <h1 className="text-3xl sm:text-5xl font-black text-slate-900 dark:text-white tracking-tight">
@@ -109,6 +109,27 @@ export default function CareerDetailPage({ params }: { params: Promise<{ id: str
             <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
               {career.description}
             </p>
+
+            <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2">
+              {career.average_salary_range && (
+                <div className="p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.06]">
+                  <dt className="text-xs text-slate-500 dark:text-slate-400">Typical salary (India)</dt>
+                  <dd className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">{career.average_salary_range}</dd>
+                </div>
+              )}
+              {career.work_style && (
+                <div className="p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.06]">
+                  <dt className="text-xs text-slate-500 dark:text-slate-400">Work style</dt>
+                  <dd className="text-sm font-bold text-slate-900 dark:text-white mt-0.5 capitalize">{career.work_style}</dd>
+                </div>
+              )}
+              {career.roadmap_template && career.roadmap_template.length > 0 && (
+                <div className="p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.06]">
+                  <dt className="text-xs text-slate-500 dark:text-slate-400">Roadmap</dt>
+                  <dd className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">{career.roadmap_template.length} steps</dd>
+                </div>
+              )}
+            </dl>
           </div>
 
           {/* Action Button Panel */}
@@ -142,11 +163,11 @@ export default function CareerDetailPage({ params }: { params: Promise<{ id: str
             </Link>
 
             <Link
-              href="/mentor"
-              className="w-full py-2.5 px-5 rounded-2xl hover:bg-blue-50 dark:hover:bg-blue-500/10 text-blue-600 dark:text-cyan-400 font-semibold text-xs transition-all text-center flex items-center justify-center gap-1.5"
+              href={`/mentor?ask=${encodeURIComponent(`What does it really take to become a ${career.name}, and is it a good fit for me?`)}`}
+              className="w-full py-2.5 px-5 rounded-2xl hover:bg-violet-50 dark:hover:bg-violet-500/10 text-violet-700 dark:text-violet-300 font-semibold text-sm transition-all text-center flex items-center justify-center gap-1.5"
             >
               <Compass className="w-3.5 h-3.5" />
-              <span>Consult Career Navigator about this role</span>
+              <span>Ask the AI mentor about this role</span>
             </Link>
           </div>
         </div>
@@ -174,9 +195,7 @@ export default function CareerDetailPage({ params }: { params: Promise<{ id: str
               <Target className="w-4 h-4 text-violet-600 dark:text-violet-400" />
               <span>Required Competencies</span>
             </h2>
-            <span className="text-[11px] font-bold text-violet-700 dark:text-violet-400 bg-violet-100 dark:bg-violet-500/10 px-2.5 py-0.5 rounded-full border border-violet-200 dark:border-violet-500/20">
-              Market Benchmarks
-            </span>
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Level employers expect</span>
           </div>
 
           <div className="space-y-4">
@@ -189,7 +208,7 @@ export default function CareerDetailPage({ params }: { params: Promise<{ id: str
                   <div key={i} className="p-3.5 rounded-2xl bg-slate-50/70 dark:bg-white/[0.02] border border-slate-200/60 dark:border-white/[0.04]">
                     <div className="flex items-center justify-between text-xs mb-1.5">
                       <span className="font-bold text-slate-900 dark:text-white">{skillName}</span>
-                      <span className="text-cyan-600 dark:text-cyan-400 font-semibold">{level}% Target Proficiency</span>
+                      <span className="text-violet-700 dark:text-violet-300 font-semibold">{level}%</span>
                     </div>
                     <div className="w-full bg-slate-200 dark:bg-slate-900/80 h-2 rounded-full overflow-hidden border border-slate-300/60 dark:border-white/[0.04]">
                       <div
@@ -201,7 +220,7 @@ export default function CareerDetailPage({ params }: { params: Promise<{ id: str
                 );
               })
             ) : (
-              <p className="text-xs text-slate-400">Standard core competencies required.</p>
+              <p className="text-xs text-slate-500">Standard core competencies required.</p>
             )}
           </div>
         </div>
@@ -213,9 +232,7 @@ export default function CareerDetailPage({ params }: { params: Promise<{ id: str
               <Briefcase className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
               <span>Typical Daily Responsibilities</span>
             </h2>
-            <span className="text-[11px] font-bold text-cyan-700 dark:text-cyan-400 bg-cyan-50 dark:bg-cyan-500/10 px-2.5 py-0.5 rounded-full border border-cyan-200 dark:border-cyan-500/20">
-              Role Scope
-            </span>
+
           </div>
 
           <ul className="space-y-3 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
@@ -228,50 +245,35 @@ export default function CareerDetailPage({ params }: { params: Promise<{ id: str
                   <span>{resp}</span>
                 </li>
               ))
-            ) : (
-              <>
-                <li className="flex items-start gap-3 p-3 rounded-2xl bg-slate-50/70 dark:bg-white/[0.01] border border-slate-200/60 dark:border-white/[0.03]">
-                  <span className="w-5 h-5 rounded-full bg-violet-100 dark:bg-violet-500/20 text-violet-700 dark:text-violet-400 text-xs flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <Check className="w-3 h-3" />
-                  </span>
-                  <span>Collaborate with product and cross-functional technical teams</span>
-                </li>
-                <li className="flex items-start gap-3 p-3 rounded-2xl bg-slate-50/70 dark:bg-white/[0.01] border border-slate-200/60 dark:border-white/[0.03]">
-                  <span className="w-5 h-5 rounded-full bg-violet-100 dark:bg-violet-500/20 text-violet-700 dark:text-violet-400 text-xs flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <Check className="w-3 h-3" />
-                  </span>
-                  <span>Architect and implement robust, scalable systems and features</span>
-                </li>
-                <li className="flex items-start gap-3 p-3 rounded-2xl bg-slate-50/70 dark:bg-white/[0.01] border border-slate-200/60 dark:border-white/[0.03]">
-                  <span className="w-5 h-5 rounded-full bg-violet-100 dark:bg-violet-500/20 text-violet-700 dark:text-violet-400 text-xs flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <Check className="w-3 h-3" />
-                  </span>
-                  <span>Conduct code reviews, mentor juniors, and stay updated with modern standards</span>
-                </li>
-              </>
+) : (
+              <li className="text-slate-500">Details coming soon.</li>
             )}
           </ul>
         </div>
       </div>
 
-      {/* Suggested Learning Curriculum Preview */}
+      {career.future_outlook && (
+        <FutureOutlookCard careerName={career.name} outlook={career.future_outlook} progression={career.career_progression} />
+      )}
+
+      {/* Suggested Learning Curriculum Preview */}      {/* Suggested Learning Curriculum Preview */}
       {career.roadmap_template && career.roadmap_template.length > 0 && (
         <div className="bg-white/90 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.08] rounded-3xl p-6 sm:p-8 shadow-sm">
           <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-200/80 dark:border-white/[0.06]">
             <div>
               <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <Map className="w-4 h-4 text-violet-600 dark:text-violet-400" />
-                <span>Curriculum & Milestone Preview</span>
+                <span>Learning roadmap preview</span>
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Standard progression path synthesized by the CareerSync Engine
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                The standard path. Generate your roadmap to get it adjusted to your current skills.
               </p>
             </div>
             <button
               onClick={handleGenerateRoadmap}
               className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-violet-50 dark:bg-violet-600/30 hover:bg-violet-100 dark:hover:bg-violet-600/50 border border-violet-200 dark:border-violet-500/30 text-violet-700 dark:text-violet-300 text-xs font-bold transition-all cursor-pointer"
             >
-              <span>Personalize this Curriculum</span>
+              <span>Personalize this roadmap</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -285,19 +287,68 @@ export default function CareerDetailPage({ params }: { params: Promise<{ id: str
                 <span className="w-7 h-7 rounded-xl bg-gradient-to-tr from-violet-600 to-pink-600 text-white font-black text-xs flex items-center justify-center flex-shrink-0 mt-0.5 shadow-sm">
                   {idx + 1}
                 </span>
-                <div className="flex-1">
-                  <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                    {step.title}
-                  </h4>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
-                    {step.description}
-                  </p>
+                <div className="flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">{step.title}</h3>
+                    {step.duration && (
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.05] text-slate-600 dark:text-slate-300">
+                        {step.duration}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-sm text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">{step.description}</p>
+                  {step.resources && step.resources.length > 0 && (
+                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                      {step.resources.slice(0, 2).map((res) => (
+                        <ResourceLink key={res.url} resource={res} />
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
           </div>
         </div>
       )}
+
+      {(career.projects?.length || career.related_careers?.length) ? (
+        <div className="grid gap-8 md:grid-cols-2">
+          {career.projects && career.projects.length > 0 && (
+            <section className="bg-white/90 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.08] rounded-3xl p-6 sm:p-8">
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-4">Portfolio project ideas</h2>
+              <ul className="space-y-3">
+                {career.projects.map((proj) => (
+                  <li key={proj.title} className="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/[0.06]">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-white">{proj.title}</h3>
+                      <span className="text-xs font-semibold capitalize text-slate-500 dark:text-slate-400">{proj.difficulty}</span>
+                    </div>
+                    <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">{proj.description}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {career.related_careers && career.related_careers.length > 0 && (
+            <section className="bg-white/90 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.08] rounded-3xl p-6 sm:p-8">
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-4">Related careers</h2>
+              <ul className="flex flex-wrap gap-2">
+                {career.related_careers.map((name) => (
+                  <li key={name}>
+                    <Link
+                      href={`/careers?q=${encodeURIComponent(name)}`}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-violet-50 dark:bg-violet-500/10 border border-violet-200 dark:border-violet-500/20 text-sm font-semibold text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-500/20"
+                    >
+                      {name}
+                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      ) : null}
     </div>
   );
 }

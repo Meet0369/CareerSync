@@ -278,30 +278,30 @@ function SkillGapContent() {
             {/* Top Stat Summary Card */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="p-4 rounded-2xl bg-white/85 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.06] shadow-sm flex flex-col justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Skills</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Skills</span>
                 <div className="text-2xl font-black text-slate-900 dark:text-white mt-1">{currentSummary.gaps.length}</div>
-                <span className="text-[10px] text-slate-400 mt-1">Evaluated items</span>
+                <span className="text-xs text-slate-500 mt-1">Evaluated items</span>
               </div>
               <div className="p-4 rounded-2xl bg-white/85 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.06] shadow-sm flex flex-col justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">Critical Gaps</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">Critical Gaps</span>
                 <div className="text-2xl font-black text-rose-600 dark:text-rose-400 mt-1">
                   {currentSummary.gaps.filter((g) => g.priority.toLowerCase() === "critical").length}
                 </div>
-                <span className="text-[10px] text-slate-400 mt-1">Immediate focus</span>
+                <span className="text-xs text-slate-500 mt-1">Immediate focus</span>
               </div>
               <div className="p-4 rounded-2xl bg-white/85 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.06] shadow-sm flex flex-col justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">High Gaps</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">High Gaps</span>
                 <div className="text-2xl font-black text-amber-600 dark:text-amber-400 mt-1">
                   {currentSummary.gaps.filter((g) => g.priority.toLowerCase() === "high").length}
                 </div>
-                <span className="text-[10px] text-slate-400 mt-1">Secondary focus</span>
+                <span className="text-xs text-slate-500 mt-1">Secondary focus</span>
               </div>
               <div className="p-4 rounded-2xl bg-white/85 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.06] shadow-sm flex flex-col justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Met / On Track</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Met / On Track</span>
                 <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
                   {currentSummary.gaps.filter((g) => g.gap_score <= 0).length}
                 </div>
-                <span className="text-[10px] text-slate-400 mt-1">Target satisfied</span>
+                <span className="text-xs text-slate-500 mt-1">Target satisfied</span>
               </div>
             </div>
 
@@ -379,7 +379,7 @@ function SkillGapContent() {
                               {gap.skill_name}
                             </span>
                             <span
-                              className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border flex items-center gap-1.5 ${badge.bg}`}
+                              className={`text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border flex items-center gap-1.5 ${badge.bg}`}
                             >
                               <span className={`w-1.5 h-1.5 rounded-full ${badge.dot}`} />
                               <span>{gap.priority}</span>
@@ -388,10 +388,10 @@ function SkillGapContent() {
 
                           <div className="flex items-center gap-3 text-xs font-semibold">
                             <span className="text-cyan-600 dark:text-cyan-400">Current: {gap.current_level}%</span>
-                            <span className="text-slate-400">/</span>
+                            <span className="text-slate-500">/</span>
                             <span className="text-slate-600 dark:text-slate-400">Required: {gap.required_level}%</span>
                             <span
-                              className={`px-2 py-0.5 rounded-md font-bold text-[11px] flex items-center gap-1 ${
+                              className={`px-2 py-0.5 rounded-md font-bold text-xs flex items-center gap-1 ${
                                 isSatisfied
                                   ? "bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30"
                                   : gap.gap_score > 30
@@ -426,7 +426,7 @@ function SkillGapContent() {
                             />
                           </div>
 
-                          <div className="flex justify-between text-[10px] text-slate-500 dark:text-slate-400 px-0.5">
+                          <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400 px-0.5">
                             <span>0% Basic</span>
                             <span>50% Intermediate</span>
                             <span>100% Industry Expert</span>
@@ -483,7 +483,7 @@ function SkillGapContent() {
 
                 <div className="absolute flex flex-col items-center justify-center">
                   <span className="text-4xl font-black text-slate-900 dark:text-white">{readinessScore}%</span>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Match Level</span>
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Match Level</span>
                 </div>
               </div>
 
@@ -519,7 +519,7 @@ function SkillGapContent() {
                   <Target className="w-4 h-4 text-violet-600 dark:text-violet-400" />
                   <span>Priority Focus Areas</span>
                 </span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-500/20">
+                <span className="text-xs px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-500/20">
                   Immediate
                 </span>
               </h3>
@@ -535,7 +535,7 @@ function SkillGapContent() {
                     </span>
                     <div className="flex-1 min-w-0">
                       <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate">{skill}</h4>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
                         Critical gap — estimated 2-4 weeks focus
                       </p>
                     </div>

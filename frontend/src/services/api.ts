@@ -82,6 +82,8 @@ async function apiFetch<T>(
     throw new ApiError(extractDetail(data, res.status), res.status);
   }
 
+  // 204 No Content (e.g. DELETE) has no body to parse
+  if (res.status === 204) return undefined as T;
   return res.json();
 }
 
@@ -122,7 +124,10 @@ export const api = {
   assessment: {
     submit: (data: AssessmentSubmit) =>
       apiFetch("/api/assessment", { method: "POST", body: JSON.stringify(data) }),
-    getAll: () => apiFetch("/api/assessment"),
+    getAll: () =>
+      apiFetch<{ id: string; answers?: { preferences?: Record<string, string>; goals?: Record<string, string> } }[]>(
+        "/api/assessment"
+      ),
     get: (id: string) => apiFetch(`/api/assessment/${id}`),
   },
 
@@ -167,6 +172,7 @@ export const api = {
       }),
     getHistory: (limit = 50) =>
       apiFetch<ChatMessage[]>(`/api/ai/history?limit=${limit}`),
+    clearHistory: () => apiFetch<void>("/api/ai/history", { method: "DELETE" }),
   },
 
   /* ─── Dashboard ─── */
