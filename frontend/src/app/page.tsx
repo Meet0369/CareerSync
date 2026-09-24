@@ -178,6 +178,7 @@ export default function HomePage() {
   return (
     <div className="relative min-h-screen overflow-x-hidden">
       {/* ─── Hero Section ─── */}
+<<<<<<< Updated upstream
       <section className="relative min-h-[max(90vh,56.25vw)] flex items-center justify-center pt-24 pb-20 overflow-hidden">
 
         {/* ── Background Video ──
@@ -186,10 +187,18 @@ export default function HomePage() {
             outside the section, which clips it (overflow-hidden), while the title, logo and tagline stay in view. */}
         <video
           src="/CarrerSync.mp4"
+=======
+      <section className="relative min-h-[90vh] flex items-center justify-center pt-24 pb-20 overflow-hidden">
+
+        {/* ── Background Video ── */}
+        <video
+          src="/CareerSync-demo.mp4"
+>>>>>>> Stashed changes
           autoPlay
           muted
           loop
           playsInline
+<<<<<<< Updated upstream
           preload="auto"
           disablePictureInPicture
           aria-hidden="true"
@@ -202,6 +211,16 @@ export default function HomePage() {
 
         {/* ── Light-mode overlay ── */}
         <div className="absolute inset-0 -z-10 pointer-events-none dark:hidden bg-gradient-to-r from-white/90 via-white/45 to-transparent" />
+=======
+          className="absolute inset-0 w-full h-full object-cover -z-20 pointer-events-none"
+        />
+
+        {/* ── Dark-mode overlay: deep navy + subtle gradient ── */}
+        <div className="absolute inset-0 -z-10 pointer-events-none hidden dark:block bg-gradient-to-br from-[#02030a]/75 via-[#060818]/70 to-[#0a0520]/75" />
+
+        {/* ── Light-mode overlay: frosted white + soft blue tint ── */}
+        <div className="absolute inset-0 -z-10 pointer-events-none dark:hidden bg-gradient-to-br from-white/78 via-slate-50/72 to-blue-50/70 backdrop-blur-[1px]" />
+>>>>>>> Stashed changes
 
         {/* ── Ambient Glow Orbs (sit above video, below content) ── */}
         <div className="absolute inset-0 pointer-events-none -z-[5] overflow-hidden">
@@ -230,7 +249,11 @@ export default function HomePage() {
 
             {/* Subheadline */}
             <p className="text-base sm:text-lg text-slate-700 dark:text-slate-300 max-w-2xl mb-10 leading-relaxed drop-shadow-sm">
+<<<<<<< Updated upstream
               CareerSync looks at your academic record, skills, interests and goals, whatever your stream, and recommends careers across technology, commerce, healthcare, engineering, law, design, media and more, with a step-by-step roadmap for each.
+=======
+              CareerSync analyzes your academic records, technical proficiencies, and personal goals to generate transparent career recommendations and a step-by-step roadmap to mastery.
+>>>>>>> Stashed changes
             </p>
 
             {/* CTA Buttons */}
