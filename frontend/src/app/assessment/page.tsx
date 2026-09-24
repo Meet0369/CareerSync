@@ -521,6 +521,7 @@ export default function AssessmentPage() {
       // Score every career against the new answers so /results reflects this assessment
       await api.career.recommend();
 
+      if (typeof window !== "undefined") window.dispatchEvent(new Event("careersync:clear-cache"));
       router.push("/results");
     } catch (err: unknown) {
       setAnalyzing(false);

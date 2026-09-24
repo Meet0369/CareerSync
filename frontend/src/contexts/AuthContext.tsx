@@ -46,6 +46,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const current = sessionRef.current;
     clearSession(current);
     setSession(null);
+    if (typeof window !== "undefined") window.dispatchEvent(new Event("careersync:clear-cache"));
     if (reason === "expired") flagExpired();
     if (reason === "logout" && current) broadcastLogout(current.user.id);
   }, []);
@@ -104,6 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const handleAuth = useCallback((data: { access_token: string; user: User }, remember = true) => {
     const next = { token: data.access_token, user: data.user };
     saveSession(next, remember);
+    if (typeof window !== "undefined") window.dispatchEvent(new Event("careersync:clear-cache"));
     setSession(next);
   }, []);
 
