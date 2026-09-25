@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { api } from "@/services/api";
 import type { Roadmap } from "@/types";
-import { useApiData } from "@/hooks/useApiData";
+import { useApiData, clearApiCache } from "@/hooks/useApiData";
 import ResourceLink from "@/components/career/ResourceLink";
 import { LoadingState, ErrorState, EmptyState, InlineError } from "@/components/ui/PageState";
 import {
@@ -35,27 +35,49 @@ export default function RoadmapPage() {
   const [filterStatus, setFilterStatus] = useState<"all" | "in_progress" | "completed" | "not_started">("all");
 
   const handleUpdateStepStatus = async (stepId: string, currentStatus: string) => {
-    let nextStatus = "in_progress";
+    if (!activeRoadmap) return;
+    let nextStatus: "not_started" | "in_progress" | "completed" = "in_progress";
     if (currentStatus === "not_started") nextStatus = "in_progress";
     else if (currentStatus === "in_progress") nextStatus = "completed";
     else nextStatus = "not_started";
 
-    if (!activeRoadmap) return;
+    const previousSteps = [...activeRoadmap.steps];
+    const updatedSteps = activeRoadmap.steps.map((s) =>
+      s.id === stepId ? { ...s, status: nextStatus } : s
+    );
+    const completedCount = updatedSteps.filter((s) => s.status === "completed").length;
+    const progress = Math.round((completedCount / (updatedSteps.length || 1)) * 100);
+
+    // Optimistically update UI
+    setData((prev) =>
+      (prev ?? []).map((r) =>
+        r.id === activeRoadmap.id ? { ...r, steps: updatedSteps, progress_percentage: progress } : r
+      )
+    );
+
     setUpdatingStepId(stepId);
     setUpdateError(null);
     try {
       const updatedStep = await api.roadmap.updateStepProgress(stepId, nextStatus);
-      const updatedSteps = activeRoadmap.steps.map((s) =>
-        s.id === stepId ? { ...s, status: updatedStep.status } : s
-      );
-      const completedCount = updatedSteps.filter((s) => s.status === "completed").length;
-      const progress = Math.round((completedCount / (updatedSteps.length || 1)) * 100);
       setData((prev) =>
         (prev ?? []).map((r) =>
-          r.id === activeRoadmap.id ? { ...r, steps: updatedSteps, progress_percentage: progress } : r
+          r.id === activeRoadmap.id
+            ? {
+                ...r,
+                steps: r.steps.map((s) => (s.id === stepId ? { ...s, status: updatedStep.status } : s)),
+              }
+            : r
         )
       );
+      clearApiCache("/api/roadmap");
+      clearApiCache("/api/dashboard");
     } catch (err: unknown) {
+      // Rollback on error
+      setData((prev) =>
+        (prev ?? []).map((r) =>
+          r.id === activeRoadmap.id ? { ...r, steps: previousSteps } : r
+        )
+      );
       setUpdateError(err instanceof Error ? err.message : "Couldn't update that step. Please try again.");
     } finally {
       setUpdatingStepId(null);

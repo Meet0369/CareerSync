@@ -90,9 +90,24 @@ export function useApiData<T>(
     }
   }, [run, isFresh, cached]);
 
+  const setSyncedData = useCallback(
+    (updater: React.SetStateAction<T | null>) => {
+      setData((prev) => {
+        const nextVal = typeof updater === "function" ? (updater as (prev: T | null) => T | null)(prev) : updater;
+        if (nextVal !== null) {
+          memoryCache.set(key, { data: nextVal, timestamp: Date.now() });
+        } else {
+          memoryCache.delete(key);
+        }
+        return nextVal;
+      });
+    },
+    [key]
+  );
+
   const reload = useCallback(() => {
     return run(true);
   }, [run]);
 
-  return { data, setData, loading, error, reload };
+  return { data, setData: setSyncedData, loading, error, reload };
 }
