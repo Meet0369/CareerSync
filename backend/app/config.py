@@ -1,4 +1,4 @@
-﻿from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings
 from functools import lru_cache
 
 DEV_JWT_SECRET = "careersync-dev-secret-key-2024"
