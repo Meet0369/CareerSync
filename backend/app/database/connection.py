@@ -4,10 +4,14 @@ from app.config import get_settings
 
 settings = get_settings()
 
-if settings.DATABASE_URL.startswith("sqlite"):
+database_url = settings.DATABASE_URL
+if database_url.startswith("postgres://"):
+    database_url = database_url.replace("postgres://", "postgresql://", 1)
+
+if database_url.startswith("sqlite"):
     # Local fallback (e.g. sqlite:///./careersync.db) when no Postgres server is available.
     # FastAPI serves requests from a thread pool, so the connection must be shareable across threads.
-    engine = create_engine(settings.DATABASE_URL, connect_args={"check_same_thread": False, "timeout": 30})
+    engine = create_engine(database_url, connect_args={"check_same_thread": False, "timeout": 30})
 
     @event.listens_for(engine, "connect")
     def _sqlite_pragmas(dbapi_connection, _record):
@@ -20,7 +24,7 @@ else:
     # connection per request (the default pool closes overflow connections) fails under bursts on Windows
     # ("could not fork new process for connection"). pre_ping replaces connections the server dropped.
     engine = create_engine(
-        settings.DATABASE_URL,
+        database_url,
         pool_pre_ping=True,
         pool_size=15,
         max_overflow=5,

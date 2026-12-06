@@ -41,7 +41,6 @@ export function useApiData<T>(
 ) {
   const key = cacheKey || fetcher.name || fetcher.toString().slice(0, 120);
   const cached = memoryCache.get(key) as CacheEntry<T> | undefined;
-  const isFresh = cached !== undefined && Date.now() - cached.timestamp < CACHE_TTL_MS;
 
   const [data, setData] = useState<T | null>(cached ? cached.data : null);
   const [loading, setLoading] = useState<boolean>(!cached);
@@ -55,40 +54,37 @@ export function useApiData<T>(
     };
   }, []);
 
-  const run = useCallback(
-    (forceShowLoading = false) => {
-      if (forceShowLoading) {
-        setLoading(true);
-      }
-      return fetcher()
-        .then((result) => {
-          memoryCache.set(key, { data: result, timestamp: Date.now() });
-          if (isMountedRef.current) {
-            setData(result);
-            setError(null);
-          }
-          return result;
-        })
-        .catch((err: unknown) => {
-          if (isMountedRef.current) {
-            setError(err instanceof Error ? err.message : fallbackError);
-          }
-        })
-        .finally(() => {
-          if (isMountedRef.current) {
-            setLoading(false);
-          }
-        });
-    },
-    [fetcher, fallbackError, key]
-  );
+  const fetchData = useCallback(() => {
+    return fetcher()
+      .then((result) => {
+        memoryCache.set(key, { data: result, timestamp: Date.now() });
+        if (isMountedRef.current) {
+          setData(result);
+          setError(null);
+        }
+        return result;
+      })
+      .catch((err: unknown) => {
+        if (isMountedRef.current) {
+          setError(err instanceof Error ? err.message : fallbackError);
+        }
+      })
+      .finally(() => {
+        if (isMountedRef.current) {
+          setLoading(false);
+        }
+      });
+  }, [fetcher, fallbackError, key]);
 
   useEffect(() => {
-    // If not cached or stale, revalidate
+    // If not cached or stale, revalidate in the background
+    const currentCached = memoryCache.get(key) as CacheEntry<T> | undefined;
+    const isFresh =
+      currentCached !== undefined && Date.now() - currentCached.timestamp < CACHE_TTL_MS;
     if (!isFresh) {
-      run(!cached);
+      fetchData();
     }
-  }, [run, isFresh, cached]);
+  }, [key, fetchData]);
 
   const setSyncedData = useCallback(
     (updater: React.SetStateAction<T | null>) => {
@@ -106,8 +102,9 @@ export function useApiData<T>(
   );
 
   const reload = useCallback(() => {
-    return run(true);
-  }, [run]);
+    setLoading(true);
+    return fetchData();
+  }, [fetchData]);
 
   return { data, setData: setSyncedData, loading, error, reload };
 }
