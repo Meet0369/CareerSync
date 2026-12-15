@@ -27,3 +27,6 @@ Thumbs.db
 *.db
 *.db-wal
 *.db-shm
+
+# Nested duplicate folder (avoid broken submodule gitlink)
+/CareerSync/
